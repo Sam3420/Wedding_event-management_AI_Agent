@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from db import database
-from db.models import Booking, ConflictRow, Customer, Draft, Fact, Resource, Wedding
+from db.models import Booking, ConflictRow, Customer, Draft, Fact, Reminder, Resource, Wedding
 from shared import contracts as c
 from shared.config import BOT_USERNAME
 
@@ -274,3 +274,27 @@ def drafts(wedding_id: int, status: str | None = None) -> list[dict]:
         if status:
             q = q.where(Draft.status == status)
         return [d.model_dump() for d in s.exec(q.order_by(Draft.created_at.desc()))]
+
+
+# ---------- reminders ----------
+
+def add_reminder(wedding_id: int, due_at: datetime, text: str, audience: str = "customers") -> dict:
+    if not text or not text.strip():
+        raise ValueError("Reminder text is empty")
+    if audience not in ("customers", "planner"):
+        raise ValueError("audience must be customers or planner")
+    if due_at.tzinfo is None:
+        raise ValueError("due_at needs a timezone")
+    with database.session() as s:
+        if not s.get(Wedding, wedding_id):
+            raise LookupError(f"Wedding {wedding_id} not found")
+        r = Reminder(wedding_id=wedding_id, due_at=due_at, text=text.strip(), audience=audience)
+        s.add(r)
+        s.commit()
+        return r.model_dump()
+
+
+def reminders(wedding_id: int) -> list[dict]:
+    with database.session() as s:
+        q = select(Reminder).where(Reminder.wedding_id == wedding_id).order_by(Reminder.due_at)
+        return [r.model_dump() for r in s.exec(q)]

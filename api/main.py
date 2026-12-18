@@ -1,8 +1,11 @@
 """Planner API for the React frontend. Thin layer over db.service and conflicts.actions."""
 
+import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import date as Date
+from datetime import datetime
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,10 +16,24 @@ from conflicts.engine import run_conflict_checks
 from db import database, service
 
 
+log = logging.getLogger(__name__)
+
+
+async def _reminder_loop():
+    while True:
+        try:
+            await actions.send_due_reminders()
+        except Exception:
+            log.exception("Reminder check failed")
+        await asyncio.sleep(60)
+
+
 @asynccontextmanager
 async def lifespan(_app):
     database.init_db()
+    task = asyncio.create_task(_reminder_loop())
     yield
+    task.cancel()
 
 
 app = FastAPI(title="Wedding Planner Memory Agent", lifespan=lifespan)
@@ -45,6 +62,12 @@ class DraftRequest(BaseModel):
     request: str
     recipient_type: str = "customer"
     chat_id: int | None = None
+
+
+class NewReminder(BaseModel):
+    due_at: datetime  # ISO with timezone, e.g. 2027-01-13T10:00:00+05:30
+    text: str
+    audience: str = "customers"
 
 
 class DraftEdit(BaseModel):
@@ -154,3 +177,18 @@ async def approve_draft(draft_id: int, edit: DraftEdit | None = None):
 @app.post("/drafts/{draft_id}/reject")
 def reject_draft(draft_id: int):
     return _act(actions.reject_draft, draft_id)
+
+
+@app.get("/weddings/{wedding_id}/reminders")
+def reminders(wedding_id: int):
+    return service.reminders(wedding_id)
+
+
+@app.post("/weddings/{wedding_id}/reminders")
+def add_reminder(wedding_id: int, r: NewReminder):
+    try:
+        return service.add_reminder(wedding_id, r.due_at, r.text, r.audience)
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None

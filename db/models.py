@@ -97,6 +97,7 @@ class Reminder(SQLModel, table=True):
     wedding_id: int = Field(foreign_key="weddings.id", index=True)
     due_at: datetime
     text: str
+    audience: str = "customers"  # customers (everyone who joined the wedding) or planner
     sent: bool = False
 
 

@@ -2,12 +2,14 @@
 
 import asyncio
 import logging
+from datetime import datetime, timezone
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from db import database
-from db.models import Booking, ConflictRow, Customer, Draft, Resource
+from db.models import Booking, ConflictRow, Customer, Draft, Reminder, Resource
+from shared.config import PLANNER_CHAT_ID
 
 log = logging.getLogger(__name__)
 
@@ -128,3 +130,32 @@ def reject_draft(draft_id: int) -> dict:
         s.add(d)
         s.commit()
         return d.model_dump()
+
+
+async def send_due_reminders(now: datetime | None = None) -> int:
+    """Send every unsent reminder that is due. Returns how many went out."""
+    now = now or datetime.now(timezone.utc)
+    done = 0
+    with database.session() as s:
+        for r in s.exec(select(Reminder).where(Reminder.sent == False)):  # noqa: E712
+            due = r.due_at if r.due_at.tzinfo else r.due_at.replace(tzinfo=timezone.utc)
+            if due > now:
+                continue
+            if r.audience == "planner":
+                chats = [int(PLANNER_CHAT_ID)] if PLANNER_CHAT_ID else []
+            else:
+                chats = [c.chat_id for c in s.exec(select(Customer).where(Customer.wedding_id == r.wedding_id))]
+            if not chats:  # stays unsent; goes out once someone joins or PLANNER_CHAT_ID is set
+                log.warning("Reminder %s is due but has no recipients", r.id)
+                continue
+            try:
+                for chat in chats:
+                    await _send(chat, f"Reminder: {r.text}")
+            except Exception:  # stays unsent, retried on the next tick
+                log.exception("Reminder %s send failed", r.id)
+                continue
+            r.sent = True
+            s.add(r)
+            s.commit()
+            done += 1
+    return done

@@ -7,7 +7,7 @@ from sqlmodel import SQLModel, select
 
 from db import database
 from db.models import Booking, Fact, Resource, Wedding
-from db.service import create_wedding, record_fact
+from db.service import add_reminder, create_wedding, record_fact
 
 RESOURCES = [
     ("venue", "Banjara Hall", 250),
@@ -66,6 +66,11 @@ def seed() -> None:
             f.created_at = datetime.fromisoformat(f.source.rsplit(", ", 1)[1]).replace(tzinfo=timezone.utc)
             s.add(f)
         s.commit()
+
+    add_reminder(reddy.id, datetime(2027, 1, 13, 4, 30, tzinfo=timezone.utc),  # 10 am IST
+                 "Mehendi tomorrow at 4 pm, Lotus Lawn. Please arrive by 3:45.")
+    add_reminder(reddy.id, datetime(2027, 1, 8, 4, 30, tzinfo=timezone.utc),
+                 "Confirm the final plate count with Annapurna Caterers.", "planner")
 
     print(f"Reddy wedding  invite: {reddy_link}")
     print(f"Sharma wedding invite: {sharma_link}")

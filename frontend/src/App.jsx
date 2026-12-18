@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { get, post } from "./api.js";
-import { ChangeLog, Drafts, Knowledge, PendingBookings, Priorities } from "./panels.jsx";
+import { ChangeLog, Drafts, Knowledge, PendingBookings, Priorities, Reminders } from "./panels.jsx";
 
 function CreateWedding({ onCreated }) {
   const [form, setForm] = useState({ name: "", date: "", venue: "", guest_count: "", budget: "" });
@@ -45,7 +45,7 @@ function CreateWedding({ onCreated }) {
 export default function App() {
   const [weddings, setWeddings] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [data, setData] = useState({ conflicts: [], bookings: [], facts: [], changes: [], drafts: [] });
+  const [data, setData] = useState({ conflicts: [], bookings: [], facts: [], changes: [], drafts: [], reminders: [] });
   const [error, setError] = useState("");
 
   const loadWeddings = useCallback(async (pick) => {
@@ -57,14 +57,15 @@ export default function App() {
   const load = useCallback(async () => {
     if (!selected) return;
     const w = `/weddings/${selected}`;
-    const [conflicts, bookings, facts, changes, drafts] = await Promise.all([
+    const [conflicts, bookings, facts, changes, drafts, reminders] = await Promise.all([
       get(`${w}/conflicts?top=3`),
       get(`${w}/bookings?status=pending`),
       get(`${w}/facts`),
       get(`${w}/changes`),
       get(`${w}/drafts?status=pending`),
+      get(`${w}/reminders`),
     ]);
-    setData({ conflicts, bookings, facts, changes, drafts });
+    setData({ conflicts, bookings, facts, changes, drafts, reminders });
   }, [selected]);
 
   useEffect(() => {
@@ -119,6 +120,7 @@ export default function App() {
           <Priorities items={data.conflicts} act={act} />
           <PendingBookings items={data.bookings} act={act} />
           <Drafts items={data.drafts} act={act} weddingId={selected} />
+          <Reminders items={data.reminders} act={act} weddingId={selected} />
           <ChangeLog items={data.changes} />
           <Knowledge items={data.facts} />
         </div>

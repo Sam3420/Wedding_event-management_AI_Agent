@@ -147,3 +147,49 @@ export function Drafts({ items, act, weddingId }) {
     </section>
   );
 }
+
+const at = (ts) => new Date(ts).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+export function Reminders({ items, act, weddingId }) {
+  const [due, setDue] = useState("");
+  const [text, setText] = useState("");
+  const [audience, setAudience] = useState("customers");
+  return (
+    <section className="panel">
+      <h2>Reminders</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          // datetime-local is the planner's local time; send it with its offset
+          act(`/weddings/${weddingId}/reminders`, { due_at: new Date(due).toISOString(), text, audience }).then(() => setText(""));
+        }}
+      >
+        <label>
+          When
+          <input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} required />
+        </label>
+        <label>
+          Message
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Mehendi tomorrow at 4 pm" required />
+        </label>
+        <select value={audience} onChange={(e) => setAudience(e.target.value)} aria-label="Send to">
+          <option value="customers">customers</option>
+          <option value="planner">me (planner)</option>
+        </select>
+        <button type="submit">Add reminder</button>
+      </form>
+      {items.length ? (
+        <ul className="list">
+          {items.map((r) => (
+            <li key={r.id}>
+              <strong>{at(r.due_at)}</strong> · {r.text}
+              <div className="muted">to {r.audience} · {r.sent ? "sent" : "scheduled"}</div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">No reminders.</p>
+      )}
+    </section>
+  );
+}
