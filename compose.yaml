@@ -1,0 +1,19 @@
+services:
+  hindsight:
+    image: images.hindsight.ai/hindsight:latest
+    container_name: wedding-hindsight
+    restart: unless-stopped
+    shm_size: "1gb"
+    stop_grace_period: 75s
+    ports:
+      - "8888:8888"
+      - "9999:9999"
+    environment:
+      HINDSIGHT_API_LLM_PROVIDER: groq
+      HINDSIGHT_API_LLM_API_KEY: ${GROQ_API_KEY}
+      HINDSIGHT_API_WORKER_ID: wedding-hindsight
+    volumes:
+      - hindsight_data:/home/hindsight/.pg0
+
+volumes:
+  hindsight_data:
