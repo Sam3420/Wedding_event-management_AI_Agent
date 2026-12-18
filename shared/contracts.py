@@ -1,3 +1,4 @@
+from __future__ import annotations  # field "date" shadows the type in Wedding without this
 
 from dataclasses import dataclass, field
 from datetime import date, datetime

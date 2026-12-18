@@ -1,0 +1,41 @@
+from datetime import date
+
+import pytest
+from sqlalchemy.pool import StaticPool
+from sqlmodel import create_engine
+
+from db import database
+from db.models import Booking, Resource
+from db.service import create_wedding
+
+
+@pytest.fixture(autouse=True)
+def db(monkeypatch):
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False},
+                           poolclass=StaticPool)
+    monkeypatch.setattr(database, "engine", engine)
+    database.init_db()
+    with database.session() as s:
+        s.add_all([Resource(type="venue", name="Banjara Hall", capacity=250),
+                   Resource(type="venue", name="Banjara Grand Hall", capacity=400),
+                   Resource(type="caterer", name="Annapurna Caterers")])
+        s.commit()
+
+
+@pytest.fixture
+def reddy():
+    w, _ = create_wedding("Reddy wedding", date(2027, 1, 15), guest_count=220)
+    return w
+
+
+@pytest.fixture
+def sharma():
+    w, _ = create_wedding("Sharma wedding", date(2027, 1, 20), guest_count=180)
+    return w
+
+
+def book(wedding_id, resource_id, day, slot, status="confirmed", quantity=None):
+    with database.session() as s:
+        s.add(Booking(wedding_id=wedding_id, resource_id=resource_id, date=day, slot=slot,
+                      status=status, quantity=quantity))
+        s.commit()
