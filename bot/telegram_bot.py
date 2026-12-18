@@ -38,6 +38,24 @@ def main():
     logger.info("Telegram bot is starting...")
     app.run_polling()
 
+async def send_to_customer(chat_id: int, text: str):
+    """Send an approved message to a customer through Telegram."""
 
+    if not text or not text.strip():
+        raise ValueError("Message cannot be empty")
+
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+
+    if not token:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN is missing")
+
+    from telegram import Bot
+
+    async with Bot(token=token) as bot:
+        return await bot.send_message(
+            chat_id=chat_id,
+            text=text.strip(),
+        )
+    
 if __name__ == "__main__":
     main()
