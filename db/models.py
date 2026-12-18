@@ -98,3 +98,16 @@ class Reminder(SQLModel, table=True):
     due_at: datetime
     text: str
     sent: bool = False
+
+
+class Draft(SQLModel, table=True):
+    """A message the agent wrote; it reaches Telegram only after the planner approves it."""
+    __tablename__ = "drafts"
+    id: int | None = Field(default=None, primary_key=True)
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    chat_id: int | None = None  # None: every customer of the wedding
+    recipient_type: str = "customer"  # customer, vendor
+    request: str = ""
+    text: str
+    status: str = "pending"  # pending, sent, approved (vendor: planner sends it), rejected
+    created_at: datetime = Field(default_factory=_now)

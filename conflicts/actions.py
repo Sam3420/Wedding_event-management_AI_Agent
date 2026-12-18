@@ -1,28 +1,29 @@
 """Planner decisions: the only place bookings get confirmed or changed."""
 
+import asyncio
 import logging
 
-import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from db import database
-from db.models import Booking, ConflictRow, Customer, Resource
-from shared.config import TELEGRAM_BOT_TOKEN
+from db.models import Booking, ConflictRow, Customer, Draft, Resource
 
 log = logging.getLogger(__name__)
 
 
+async def _send(chat_id: int, text: str) -> None:
+    from bot.telegram_bot import send_to_customer  # lazy: pulls in telegram and the agent
+
+    await send_to_customer(chat_id, text)
+
+
 def send_to_customer(chat_id: int, text: str) -> None:
-    # shortcut: direct Bot API call, swap for A's send_to_customer at checkpoint 2
-    if not TELEGRAM_BOT_TOKEN:
-        log.warning("No TELEGRAM_BOT_TOKEN, not sending to %s: %s", chat_id, text)
-        return
+    """Best-effort notice from sync code; a failed send never undoes the planner's decision."""
     try:
-        httpx.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
-                   json={"chat_id": chat_id, "text": text}, timeout=10).raise_for_status()
-    except httpx.HTTPError as e:
-        log.error("Telegram send to %s failed: %s", chat_id, e)
+        asyncio.run(_send(chat_id, text))
+    except Exception:
+        log.exception("Telegram send to %s failed", chat_id)
 
 
 def _notify_wedding(s, wedding_id: int, text: str) -> None:
@@ -92,3 +93,38 @@ def reject_conflict(conflict_id: int) -> dict:
         s.add(c)
         s.commit()
         return c.model_dump()
+
+
+async def approve_draft(draft_id: int, text: str | None = None) -> dict:
+    """Send the draft (or the planner's edited text) to its customer(s), then mark it sent."""
+    with database.session() as s:
+        d = s.get(Draft, draft_id)
+        if not d or d.status != "pending":
+            raise LookupError(f"Pending draft {draft_id} not found")
+        d.text = (text or d.text).strip()
+        if not d.text:
+            raise ValueError("Message cannot be empty")
+        if d.recipient_type == "vendor":  # no vendor chats on Telegram: the planner forwards it
+            d.status = "approved"
+        else:
+            chats = [d.chat_id] if d.chat_id else [
+                c.chat_id for c in s.exec(select(Customer).where(Customer.wedding_id == d.wedding_id))]
+            if not chats:
+                raise ValueError("No customer has joined this wedding on Telegram yet")
+            for chat in chats:  # an error here leaves the draft pending so the planner can retry
+                await _send(chat, d.text)
+            d.status = "sent"
+        s.add(d)
+        s.commit()
+        return d.model_dump()
+
+
+def reject_draft(draft_id: int) -> dict:
+    with database.session() as s:
+        d = s.get(Draft, draft_id)
+        if not d or d.status != "pending":
+            raise LookupError(f"Pending draft {draft_id} not found")
+        d.status = "rejected"
+        s.add(d)
+        s.commit()
+        return d.model_dump()

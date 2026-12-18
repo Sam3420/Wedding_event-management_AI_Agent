@@ -94,3 +94,56 @@ export function Knowledge({ items }) {
     </Panel>
   );
 }
+
+function DraftCard({ d, act }) {
+  const [text, setText] = useState(d.text);
+  const to = d.recipient_type === "vendor" ? "vendor (you forward it)" : d.chat_id ? `customer ${d.chat_id}` : "all customers";
+  return (
+    <li className="card">
+      <div className="card-head">
+        <span className="tag">{d.recipient_type}</span>
+        <span className="muted">to {to} · {when(d.created_at)}</span>
+      </div>
+      {d.request && <p className="muted">Asked: {d.request}</p>}
+      <label>
+        Message
+        <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
+      </label>
+      <button onClick={() => act(`/drafts/${d.id}/approve`, { text })}>
+        {d.recipient_type === "vendor" ? "Approve" : "Approve & send"}
+      </button>
+      <button className="secondary" onClick={() => act(`/drafts/${d.id}/reject`)}>Reject</button>
+    </li>
+  );
+}
+
+export function Drafts({ items, act, weddingId }) {
+  const [request, setRequest] = useState("");
+  const [recipient, setRecipient] = useState("customer");
+  return (
+    <section className="panel">
+      <h2>Drafts awaiting approval</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          act(`/weddings/${weddingId}/drafts`, { request, recipient_type: recipient }).then(() => setRequest(""));
+        }}
+      >
+        <label>
+          Ask the agent to draft
+          <input value={request} onChange={(e) => setRequest(e.target.value)} placeholder="Remind the family about the sangeet timing" required />
+        </label>
+        <select value={recipient} onChange={(e) => setRecipient(e.target.value)} aria-label="Recipient">
+          <option value="customer">customer</option>
+          <option value="vendor">vendor</option>
+        </select>
+        <button type="submit">Draft</button>
+      </form>
+      {items.length ? (
+        <ul className="list">{items.map((d) => <DraftCard key={d.id} d={d} act={act} />)}</ul>
+      ) : (
+        <p className="muted">No drafts waiting.</p>
+      )}
+    </section>
+  );
+}

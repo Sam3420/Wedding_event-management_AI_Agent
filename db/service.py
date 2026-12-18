@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from db import database
-from db.models import Booking, ConflictRow, Customer, Fact, Resource, Wedding
+from db.models import Booking, ConflictRow, Customer, Draft, Fact, Resource, Wedding
 from shared import contracts as c
 from shared.config import BOT_USERNAME
 
@@ -249,3 +249,28 @@ def top_conflicts(wedding_id: int | None = None, n: int = 3) -> list[dict]:
         if wedding_id:
             q = q.where(ConflictRow.wedding_id == wedding_id)
         return [r.model_dump() for r in s.exec(q.order_by(ConflictRow.score.desc()).limit(n))]
+
+
+# ---------- drafts ----------
+
+def save_draft(wedding_id: int, text: str, request: str = "", chat_id: int | None = None,
+               recipient_type: str = "customer") -> int:
+    """Store an agent draft as pending. Nothing is sent until the planner approves it."""
+    if not text or not text.strip():
+        raise ValueError("Draft text is empty")
+    if recipient_type not in ("customer", "vendor"):
+        raise ValueError("recipient_type must be customer or vendor")
+    with database.session() as s:
+        d = Draft(wedding_id=wedding_id, chat_id=chat_id, recipient_type=recipient_type,
+                  request=request, text=text.strip())
+        s.add(d)
+        s.commit()
+        return d.id
+
+
+def drafts(wedding_id: int, status: str | None = None) -> list[dict]:
+    with database.session() as s:
+        q = select(Draft).where(Draft.wedding_id == wedding_id)
+        if status:
+            q = q.where(Draft.status == status)
+        return [d.model_dump() for d in s.exec(q.order_by(Draft.created_at.desc()))]

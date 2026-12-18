@@ -41,6 +41,16 @@ class Choice(BaseModel):
     option_idx: int
 
 
+class DraftRequest(BaseModel):
+    request: str
+    recipient_type: str = "customer"
+    chat_id: int | None = None
+
+
+class DraftEdit(BaseModel):
+    text: str | None = None  # the planner's edited wording; omit to send the draft as written
+
+
 def _act(fn, *args):
     try:
         return fn(*args)
@@ -109,3 +119,38 @@ def approve_booking(booking_id: int):
 @app.post("/bookings/{booking_id}/reject")
 def reject_booking(booking_id: int):
     return _act(actions.reject_booking, booking_id)
+
+
+@app.get("/weddings/{wedding_id}/drafts")
+def drafts(wedding_id: int, status: str | None = None):
+    return service.drafts(wedding_id, status)
+
+
+@app.post("/weddings/{wedding_id}/drafts")
+def new_draft(wedding_id: int, req: DraftRequest):
+    from agent.drafts import generate_draft  # lazy: needs Groq and Hindsight
+
+    try:
+        d = generate_draft(wedding_id, req.request, req.recipient_type)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    except Exception as e:
+        raise HTTPException(502, f"Draft generation failed: {e}") from None
+    return {"id": service.save_draft(wedding_id, d["draft"], req.request, req.chat_id, req.recipient_type)}
+
+
+@app.post("/drafts/{draft_id}/approve")
+async def approve_draft(draft_id: int, edit: DraftEdit | None = None):
+    try:
+        return await actions.approve_draft(draft_id, edit.text if edit else None)
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from None
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from None
+    except Exception as e:  # Telegram failed: the draft stays pending
+        raise HTTPException(502, f"Telegram send failed: {e}") from None
+
+
+@app.post("/drafts/{draft_id}/reject")
+def reject_draft(draft_id: int):
+    return _act(actions.reject_draft, draft_id)

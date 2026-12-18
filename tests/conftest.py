@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy.pool import StaticPool
 from sqlmodel import create_engine
 
+from conflicts import actions
 from db import database
 from db.models import Booking, Resource
 from db.service import create_wedding
@@ -20,6 +21,18 @@ def db(monkeypatch):
                    Resource(type="venue", name="Banjara Grand Hall", capacity=400),
                    Resource(type="caterer", name="Annapurna Caterers")])
         s.commit()
+
+
+@pytest.fixture(autouse=True)
+def sent(monkeypatch):
+    """Telegram stand-in: records (chat_id, text) instead of sending."""
+    out = []
+
+    async def fake_send(chat_id, text):
+        out.append((chat_id, text))
+
+    monkeypatch.setattr(actions, "_send", fake_send)
+    return out
 
 
 @pytest.fixture
