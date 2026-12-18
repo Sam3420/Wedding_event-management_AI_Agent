@@ -57,7 +57,8 @@ export default function App() {
   const load = useCallback(async () => {
     if (!selected) return;
     const w = `/weddings/${selected}`;
-    const [conflicts, bookings, facts, changes, drafts, reminders] = await Promise.all([
+    const [ws, conflicts, bookings, facts, changes, drafts, reminders] = await Promise.all([
+      get("/weddings"),
       get(`${w}/conflicts?top=3`),
       get(`${w}/bookings?status=pending`),
       get(`${w}/facts`),
@@ -65,6 +66,7 @@ export default function App() {
       get(`${w}/drafts?status=pending`),
       get(`${w}/reminders`),
     ]);
+    setWeddings(ws);
     setData({ conflicts, bookings, facts, changes, drafts, reminders });
   }, [selected]);
 

@@ -1,7 +1,7 @@
 from datetime import date
 
 from db import database
-from db.models import Booking, Fact
+from db.models import Booking, Fact, Wedding
 from db.service import record_fact, top_conflicts
 from conflicts.actions import resolve_conflict
 from tests.conftest import book
@@ -18,6 +18,7 @@ def test_guest_count_change_creates_conflicts(reddy):
     assert result.status == "changed" and result.previous_value == "220"
     with database.session() as s:
         assert s.get(Fact, first.fact_id).superseded_by == result.fact_id
+        assert s.get(Wedding, reddy.id).guest_count == 280
 
     conflicts = {c["type"]: c for c in top_conflicts(reddy.id)}
     assert "30 over" in conflicts["capacity"]["details"]
@@ -37,3 +38,19 @@ def test_invoice_against_promise(reddy):
     from conflicts.engine import run_conflict_checks
 
     assert any(c.type == "broken_promise" for c in run_conflict_checks(reddy.id))
+
+def test_duplicate_guest_count_repairs_wedding_summary(reddy):
+    record_fact(reddy.id, "Reddy wedding", "guest_count", "280", "chat")
+
+    # Simulate a stale wedding summary with the fact already stored.
+    with database.session() as s:
+        wedding = s.get(Wedding, reddy.id)
+        wedding.guest_count = 220
+        s.add(wedding)
+        s.commit()
+
+    result = record_fact(reddy.id, "Reddy wedding", "guest_count", "280", "chat")
+
+    assert result.status == "duplicate"
+    with database.session() as s:
+        assert s.get(Wedding, reddy.id).guest_count == 280

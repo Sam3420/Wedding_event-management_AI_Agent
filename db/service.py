@@ -200,7 +200,21 @@ def record_fact(wedding_id: int, entity: str, attribute: str, value: str,
     h = hashlib.sha256(f"{entity}|{attribute}|{_norm(value)}".encode()).hexdigest()
     with database.session() as s:
         live = select(Fact).where(Fact.wedding_id == wedding_id, Fact.superseded_by.is_(None))
-        if s.exec(live.where(Fact.hash == h)).first():
+        duplicate = s.exec(live.where(Fact.hash == h)).first()
+        if duplicate:
+            # Repair the wedding summary even when the fact already exists.
+            if attribute == "guest_count":
+                try:
+                    count = int(value)
+                    if count > 0:
+                        wedding = s.get(Wedding, wedding_id)
+                        if wedding and wedding.guest_count != count:
+                            wedding.guest_count = count
+                            s.add(wedding)
+                            s.commit()
+                except ValueError:
+                    pass
+
             return c.FactResult("duplicate", message=f"Already known: {attribute} = {value}")
         old = None
         if attribute in SINGLE_VALUED:
@@ -212,6 +226,19 @@ def record_fact(wedding_id: int, entity: str, attribute: str, value: str,
         if old:
             old.superseded_by = f.id
             s.add(old)
+
+        # Keep the dashboard's Wedding record in sync with guest-count facts.
+        if attribute == "guest_count":
+            try:
+                count = int(value)
+                if count > 0:
+                    wedding = s.get(Wedding, wedding_id)
+                    if wedding:
+                        wedding.guest_count = count
+                        s.add(wedding)
+            except ValueError:
+                pass
+
         s.commit()
     if not old:
         return c.FactResult("new", fact_id=f.id)
