@@ -1,0 +1,39 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; color: #1f2328; background: #f6f7f9; }
+a { color: #8a1c4a; }
+button {
+  font: inherit; cursor: pointer; border: 1px solid #8a1c4a; background: #8a1c4a; color: #fff;
+  border-radius: 6px; padding: 6px 12px; margin: 4px 6px 0 0;
+}
+button.secondary { background: #fff; color: #8a1c4a; }
+button:focus-visible, input:focus-visible { outline: 2px solid #d4a017; outline-offset: 2px; }
+
+.layout { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+aside { background: #fff; border-right: 1px solid #e3e5e8; padding: 16px; }
+aside ul { list-style: none; padding: 0; margin: 0 0 16px; }
+aside li button {
+  width: 100%; text-align: left; background: #fff; color: #1f2328; border-color: #e3e5e8;
+  display: flex; justify-content: space-between;
+}
+aside li button.active { border-color: #8a1c4a; background: #fbeff4; }
+main { padding: 20px 28px; }
+header h1 { margin: 0; }
+header p { color: #57606a; margin: 4px 0 8px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; margin-top: 16px; }
+.panel { background: #fff; border: 1px solid #e3e5e8; border-radius: 10px; padding: 16px; }
+.panel h2 { font-size: 1.05rem; margin: 0 0 12px; }
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.list li { border-bottom: 1px solid #f0f1f3; padding-bottom: 8px; }
+.card p { margin: 6px 0; }
+.card-head { display: flex; gap: 8px; align-items: center; }
+.rank { font-weight: 700; color: #8a1c4a; }
+.tag { background: #fbeff4; color: #8a1c4a; border-radius: 4px; padding: 1px 6px; font-size: 0.85rem; text-transform: capitalize; }
+fieldset { border: 1px solid #e3e5e8; border-radius: 6px; margin: 6px 0; }
+fieldset label { display: block; padding: 2px 0; }
+.muted { color: #57606a; font-size: 0.85rem; }
+.err { color: #b42318; }
+.ok { color: #1a7f37; word-break: break-all; }
+
+.create label { display: block; font-size: 0.85rem; margin-bottom: 6px; }
+.create input { display: block; width: 100%; padding: 5px; border: 1px solid #d0d4d9; border-radius: 5px; }

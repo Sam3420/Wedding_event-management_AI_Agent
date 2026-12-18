@@ -1,0 +1,96 @@
+import { useState } from "react";
+
+const when = (ts) => (ts ? new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "");
+
+function Panel({ title, empty, items, children }) {
+  return (
+    <section className="panel">
+      <h2>{title}</h2>
+      {items.length ? children : <p className="muted">{empty}</p>}
+    </section>
+  );
+}
+
+function ConflictCard({ c, rank, act }) {
+  const [choice, setChoice] = useState(0);
+  return (
+    <li className="card">
+      <div className="card-head">
+        <span className="rank">#{rank}</span>
+        <span className="tag">{c.type.replace("_", " ")}</span>
+        <span className="muted">score {c.score}</span>
+      </div>
+      <p>{c.details}</p>
+      <fieldset>
+        <legend>Options</legend>
+        {c.options.map((o, i) => (
+          <label key={i}>
+            <input type="radio" name={`c${c.id}`} checked={choice === i} onChange={() => setChoice(i)} />
+            {o.label}
+          </label>
+        ))}
+      </fieldset>
+      <button onClick={() => act(`/conflicts/${c.id}/approve`, { option_idx: choice })}>Approve</button>
+      <button className="secondary" onClick={() => act(`/conflicts/${c.id}/reject`)}>Reject</button>
+    </li>
+  );
+}
+
+export function Priorities({ items, act }) {
+  return (
+    <Panel title="Top priorities" empty="No open conflicts." items={items}>
+      <ol className="list">
+        {items.map((c, i) => <ConflictCard key={c.id} c={c} rank={i + 1} act={act} />)}
+      </ol>
+    </Panel>
+  );
+}
+
+export function PendingBookings({ items, act }) {
+  return (
+    <Panel title="Pending approvals" empty="No pending booking requests." items={items}>
+      <ul className="list">
+        {items.map((b) => (
+          <li key={b.id} className="card">
+            <p>
+              <strong>{b.resource}</strong> ({b.resource_type}) · {b.date} {b.slot}
+              {b.quantity ? ` · ${b.quantity}` : ""}
+            </p>
+            <button onClick={() => act(`/bookings/${b.id}/approve`)}>Approve</button>
+            <button className="secondary" onClick={() => act(`/bookings/${b.id}/reject`)}>Reject</button>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+export function ChangeLog({ items }) {
+  return (
+    <Panel title="Change log" empty="No changes yet." items={items}>
+      <ul className="list">
+        {items.map((c, i) => (
+          <li key={i}>
+            <strong>{c.entity} · {c.attribute}</strong>: <s>{c.old}</s> → {c.new}
+            <div className="muted">{c.source} · {when(c.changed_at)} (was: {c.old_source})</div>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+export function Knowledge({ items }) {
+  return (
+    <Panel title="What the agent knows" empty="No facts stored yet." items={items}>
+      <ul className="list">
+        {items.map((f) => (
+          <li key={f.id}>
+            <strong>{f.entity} · {f.attribute}</strong>: {f.value}
+            <div className="muted">{f.source} · {when(f.created_at)}</div>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}

@@ -1,0 +1,44 @@
+services:
+  hindsight:
+    image: images.hindsight.ai/hindsight:latest
+    shm_size: 1g
+    ports: ["8888:8888", "9999:9999"]  # API, memory UI
+    environment:
+      HINDSIGHT_API_LLM_PROVIDER: groq
+      HINDSIGHT_API_LLM_API_KEY: ${GROQ_API_KEY}
+      HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_LLM_MODEL:-openai/gpt-oss-20b}
+    volumes: ["hindsight-data:/home/hindsight/.pg0"]
+
+  api:
+    build: .
+    command: sh -c "python -m db.seed --if-empty && uvicorn api.main:app --host 0.0.0.0 --port 8000"
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////data/wedding.db
+      HINDSIGHT_BASE_URL: http://hindsight:8888
+    ports: ["8000:8000"]
+    volumes: ["app-data:/data"]
+
+  bot:
+    build: .
+    command: python -m bot.telegram_bot
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////data/wedding.db
+      HINDSIGHT_BASE_URL: http://hindsight:8888
+    volumes: ["app-data:/data"]
+    depends_on: [api, hindsight]
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host"
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports: ["5173:5173"]
+    volumes: ["./frontend:/app", "/app/node_modules"]
+    depends_on: [api]
+
+volumes:
+  hindsight-data:
+  app-data:
