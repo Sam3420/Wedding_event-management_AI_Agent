@@ -48,4 +48,4 @@ pytest                                 # tests
 
 ## Tests
 
-`pytest` covers slot clashes, duplicate facts, change detection with capacity and catering conflicts, and isolation between weddings in the DB.
+`pytest` runs `tests/` only: slot clashes, duplicate facts, change detection with capacity and catering conflicts, isolation between weddings, drafts, reminders, wrap-up, and the LangGraph agent routing. Groq, Hindsight and Telegram are faked, so no keys are needed.

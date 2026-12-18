@@ -2,7 +2,8 @@ import logging
 
 from groq import Groq
 from shared.config import GROQ_API_KEY
-from agent.memory_service import recall_for
+from agent.answers import memory_text
+from agent.memory_service import recall_for, recall_lessons
 from agent.prompts import DRAFT_SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -21,8 +22,12 @@ def generate_draft(
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is missing")
 
-    memories = recall_for(wedding_id, request)
-    memory_context = str(memories)
+    memory_context = memory_text(recall_for(wedding_id, request))
+    try:  # the shared bank only exists after the first wrap-up
+        lessons = memory_text(recall_lessons(request))
+    except Exception:
+        logger.info("No shared lessons available")
+        lessons = ""
 
     client = Groq(api_key=GROQ_API_KEY)
     response = client.chat.completions.create(
@@ -35,6 +40,8 @@ def generate_draft(
                     f"Recipient: {recipient_type}\n"
                     f"Request: {request}\n"
                     f"Relevant wedding memories:\n{memory_context}\n\n"
+                    f"Lessons from past weddings (general advice, not facts about "
+                    f"this wedding):\n{lessons or 'none'}\n\n"
                     "Draft an appropriate message. Do not send it."
                 ),
             },

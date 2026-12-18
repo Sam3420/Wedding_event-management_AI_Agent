@@ -1,8 +1,10 @@
 
+import asyncio
 import logging
+from datetime import date
 
+from agent.graph import run_agent
 from db import service
-from agent.classifier import classify_message
 
 logger = logging.getLogger(__name__)
 
@@ -47,13 +49,12 @@ async def start(update, context):
 
 
 async def handle_message(update, context):
-    """Classify and route incoming customer messages."""
+    """Hand customer messages to the LangGraph agent and reply with its answer."""
 
     if not update.message or not update.message.text:
         return
 
     chat_id = update.effective_chat.id
-
     message = update.message.text.strip()
 
     wedding = service.get_wedding_for_chat(chat_id)
@@ -64,49 +65,16 @@ async def handle_message(update, context):
         )
         return
 
-    category = classify_message(message)
-    logger.info("Message category: %s", category)
+    user = update.effective_user
+    who = user.full_name if user else "customer"
 
-    if category == "booking":
-        reply = service.handle_booking_message(chat_id, message)
-
-    elif category == "faq":
-        faq = service.get_wedding_faq(wedding.id)
-
-        if faq:
-            reply = "Here is the information I have:\n"
-            reply += "\n".join(
-                f"• {key.replace('_', ' ').title()}: {value}"
-                for key, value in faq.items()
-            )
-        else:
-            reply = (
-                "I don't have that information recorded yet. "
-                "Please check with your wedding planner."
-            )
-
-    elif category == "greeting":
-        reply = (
-            f"Hello! I'm here to help with {wedding.name}. "
-            "You can share updates, ask questions or request bookings."
-        )
-
-    elif category == "update":
-        reply = (
-            "Got it! I've received your update. "
-            "I'm preparing to save it to your wedding memory."
-        )
-
-    elif category == "question":
-        reply = (
-            "I'll check the previous wedding discussions for that. "
-            "Memory retrieval is being connected."
-        )
-
-    else:
-        reply = (
-            "I can help with wedding bookings, arrangements, "
-            "preferences and questions. What would you like to know?"
-        )
+    # Groq and Hindsight calls block, so keep them off the bot's event loop
+    reply = await asyncio.to_thread(run_agent, {
+        "wedding_id": wedding.id,
+        "wedding_name": wedding.name,
+        "chat_id": chat_id,
+        "text": message,
+        "source": f"Telegram, {who}, {date.today():%Y-%m-%d}",
+    })
 
     await update.message.reply_text(reply)

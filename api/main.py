@@ -144,6 +144,23 @@ def reject_booking(booking_id: int):
     return _act(actions.reject_booking, booking_id)
 
 
+@app.post("/weddings/{wedding_id}/wrap-up")
+def wrap_up(wedding_id: int):
+    """Save anonymised lessons, delete the wedding's private memory, mark it completed."""
+    from agent.memory_service import wrap_up as wrap_memory  # lazy: needs Hindsight
+
+    w = next((w for w in service.list_weddings() if w["id"] == wedding_id), None)
+    if not w:
+        raise HTTPException(404, f"Wedding {wedding_id} not found")
+    if w["status"] == "completed":
+        raise HTTPException(409, "This wedding is already wrapped up")
+    try:
+        wrap_memory(wedding_id)
+    except Exception as e:  # A's wrap_up deletes nothing unless lessons were saved first
+        raise HTTPException(502, f"Wrap-up failed, nothing deleted: {e}") from None
+    return service.complete_wedding(wedding_id)
+
+
 @app.get("/weddings/{wedding_id}/drafts")
 def drafts(wedding_id: int, status: str | None = None):
     return service.drafts(wedding_id, status)

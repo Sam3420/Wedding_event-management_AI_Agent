@@ -251,6 +251,17 @@ def top_conflicts(wedding_id: int | None = None, n: int = 3) -> list[dict]:
         return [r.model_dump() for r in s.exec(q.order_by(ConflictRow.score.desc()).limit(n))]
 
 
+def complete_wedding(wedding_id: int) -> dict:
+    with database.session() as s:
+        w = s.get(Wedding, wedding_id)
+        if not w:
+            raise LookupError(f"Wedding {wedding_id} not found")
+        w.status = "completed"
+        s.add(w)
+        s.commit()
+        return w.model_dump()
+
+
 # ---------- drafts ----------
 
 def save_draft(wedding_id: int, text: str, request: str = "", chat_id: int | None = None,

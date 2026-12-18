@@ -113,6 +113,20 @@ export default function App() {
               <a href={wedding.invite_link}>invite link</a>
             </p>
             <button onClick={() => act(`/weddings/${selected}/checks`)}>Re-run checks</button>
+            {wedding.status === "completed" ? (
+              <span className="tag">completed</span>
+            ) : (
+              <button
+                className="secondary"
+                onClick={async () => {
+                  if (!window.confirm(`Wrap up ${wedding.name}? Anonymised lessons are saved, then this wedding's private memory is deleted for good.`)) return;
+                  await act(`/weddings/${selected}/wrap-up`);
+                  await loadWeddings(selected);
+                }}
+              >
+                Wrap up wedding
+              </button>
+            )}
           </header>
         )}
         {error && <p className="err" role="alert">{error}</p>}
