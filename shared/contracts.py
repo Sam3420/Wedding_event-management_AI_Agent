@@ -80,7 +80,14 @@ class DatabaseContract(Protocol):
         self, chat_id: int
     ) -> Wedding | None:
         ...
-
+    def register_customer(
+        self,
+        invite_code: str,
+        chat_id: int,
+        name: str | None = None,
+        role: str | None = None,
+    ) -> Wedding | None:
+        ...
     def create_booking_request(
         self,
         wedding_id: int,

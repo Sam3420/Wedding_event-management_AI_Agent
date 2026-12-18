@@ -3,9 +3,14 @@ import logging
 import os
 
 from dotenv import load_dotenv
-from telegram.ext import Application, CommandHandler
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    MessageHandler,
+    filters,
+)
 
-from bot.handlers import start
+from bot.handlers import start, handle_message
 
 load_dotenv()
 
@@ -26,6 +31,9 @@ def main():
     app = Application.builder().token(token).build()
 
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(
+        MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message)
+    )
 
     logger.info("Telegram bot is starting...")
     app.run_polling()
