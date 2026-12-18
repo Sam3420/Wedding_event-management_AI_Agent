@@ -6,12 +6,15 @@ import secrets
 from datetime import date as Date
 from datetime import datetime, timedelta
 
-from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
+from sqlalchemy import delete, func
 
 from db import database
-from db.models import Booking, ConflictRow, Customer, Draft, Fact, Reminder, Resource, Wedding
+from db.models import (
+    Booking, BookingLessonWarning, ConflictRow, Customer, Draft, Fact,
+    MemoryOutbox, Reminder, ReminderDelivery, DraftDelivery, Resource, Wedding,
+)
 from shared import contracts as c
 from shared.config import BOT_USERNAME
 
@@ -121,23 +124,57 @@ def find_alternatives(resource_id: int, day: Date, slot: str, n: int = 2) -> lis
 
 def create_booking_request(wedding_id: int, resource: str, date: Date, slot: str,
                            quantity: int | None = None, chat_id: int | None = None) -> c.Booking:
-    """Save a pending booking. Raises SlotTaken (with .alternatives) if the slot is held;
-    the request is then kept as waitlisted so the planner sees demand."""
+    """Save a validated pending booking, or waitlist it if the slot is taken."""
+
+    if date < Date.today():
+        raise ValueError("Booking date cannot be in the past")
+
+    slot = str(slot).strip().lower()
+    if slot not in SLOTS:
+        raise ValueError(f"Invalid slot: {slot}")
+
+    if quantity is not None and quantity <= 0:
+        raise ValueError("Booking quantity must be positive")
+
     with database.session() as s:
+        wedding = s.get(Wedding, wedding_id)
+        if not wedding:
+            raise ValueError(f"Unknown wedding: {wedding_id}")
+
+        if wedding.status != "active":
+            raise ValueError("Cannot create bookings for an inactive wedding")
+
         res = _resource_by_name(s, resource)
         if not res:
             raise ValueError(f"Unknown resource: {resource}")
-        b = Booking(wedding_id=wedding_id, resource_id=res.id, date=date, slot=slot,
-                    quantity=quantity, chat_id=chat_id)
+
+        b = Booking(
+            wedding_id=wedding_id,
+            resource_id=res.id,
+            date=date,
+            slot=slot,
+            quantity=quantity,
+            chat_id=chat_id,
+        )
         s.add(b)
+
         try:
             s.commit()
             return _booking(b)
         except IntegrityError:
             s.rollback()
-        s.add(Booking(wedding_id=wedding_id, resource_id=res.id, date=date, slot=slot,
-                      quantity=quantity, chat_id=chat_id, status="waitlisted"))
+
+        s.add(Booking(
+            wedding_id=wedding_id,
+            resource_id=res.id,
+            date=date,
+            slot=slot,
+            quantity=quantity,
+            chat_id=chat_id,
+            status="waitlisted",
+        ))
         s.commit()
+
         err = c.SlotTaken(f"{res.name} is taken on {date} {slot}")
         err.alternatives = find_alternatives(res.id, date, slot)
         raise err
@@ -153,7 +190,11 @@ def _parse_date(text: str, year: int) -> Date | None:
         return None
 
 
-def handle_booking_message(chat_id: int, text: str) -> str:
+def handle_booking_message(
+    chat_id: int,
+    text: str,
+    lesson_warning: str | None = None,
+) -> str:
     """Rule-based booking handler for A's router. No LLM call."""
     wedding = get_wedding_for_chat(chat_id)
     if not wedding:
@@ -170,7 +211,14 @@ def handle_booking_message(chat_id: int, text: str) -> str:
     if missing:
         return "To book, please tell me " + ", ".join(missing) + "."
     try:
-        create_booking_request(wedding.id, resource, day, slot, chat_id=chat_id)
+        booking = create_booking_request(
+            wedding.id, resource, day, slot, chat_id=chat_id
+        )
+
+        if lesson_warning:
+            save_booking_lesson_warning(
+                booking.id, wedding.id, lesson_warning
+            )
     except c.SlotTaken as e:
         alts = "; ".join(f"{a['resource']} on {a['date']} {a['slot']}" for a in e.alternatives)
         return (f"Sorry, {resource} is already taken on {day:%d %b} {slot}. "
@@ -181,12 +229,66 @@ def handle_booking_message(chat_id: int, text: str) -> str:
 
 def bookings(wedding_id: int, status: str | None = None) -> list[dict]:
     with database.session() as s:
-        q = select(Booking, Resource).join(Resource).where(Booking.wedding_id == wedding_id)
+        q = select(Booking, Resource).join(Resource).where(
+            Booking.wedding_id == wedding_id
+        )
         if status:
             q = q.where(Booking.status == status)
-        return [b.model_dump() | {"resource": r.name, "resource_type": r.type}
-                for b, r in s.exec(q.order_by(Booking.date))]
 
+        rows = s.exec(q.order_by(Booking.date)).all()
+        results = []
+
+        for booking, resource in rows:
+            warning = s.exec(
+                select(BookingLessonWarning).where(
+                    BookingLessonWarning.booking_id == booking.id
+                )
+            ).first()
+
+            results.append(
+                booking.model_dump()
+                | {
+                    "resource": resource.name,
+                    "resource_type": resource.type,
+                    "lesson_warning": warning.lesson_text if warning else None,
+                }
+            )
+
+        return results
+
+def save_booking_lesson_warning(
+    booking_id: int,
+    wedding_id: int,
+    lesson_text: str,
+) -> None:
+    """Attach a shared lesson warning to a specific booking."""
+    lesson_text = lesson_text.strip()
+    if not lesson_text:
+        return
+
+    with database.session() as s:
+        booking = s.get(Booking, booking_id)
+        if not booking or booking.wedding_id != wedding_id:
+            raise ValueError("Booking does not belong to this wedding")
+
+        warning = s.exec(
+            select(BookingLessonWarning).where(
+                BookingLessonWarning.booking_id == booking_id
+            )
+        ).first()
+
+        if warning:
+            warning.lesson_text = lesson_text
+        else:
+            s.add(
+                BookingLessonWarning(
+                    booking_id=booking_id,
+                    wedding_id=wedding_id,
+                    lesson_text=lesson_text,
+                )
+            )
+
+        s.commit()
 
 # ---------- facts ----------
 
@@ -215,14 +317,68 @@ def record_fact(wedding_id: int, entity: str, attribute: str, value: str,
                 except ValueError:
                     pass
 
-            return c.FactResult("duplicate", message=f"Already known: {attribute} = {value}")
+            return c.FactResult(
+                "duplicate",
+                fact_id=duplicate.id,
+                message=f"Already known: {attribute} = {value}",
+            )
         old = None
         if attribute in SINGLE_VALUED:
             old = s.exec(live.where(Fact.entity == entity, Fact.attribute == attribute)).first()
-        f = Fact(wedding_id=wedding_id, entity=entity, attribute=attribute,
-                 value=value, hash=h, source=source)
+
+        # Use the wedding record as the initial baseline when no previous
+        # guest-count fact exists.
+        if attribute == "guest_count" and old is None:
+            wedding = s.get(Wedding, wedding_id)
+            if wedding and wedding.guest_count is not None:
+                try:
+                    baseline = int(wedding.guest_count)
+                    new_count = int(value)
+
+                    if baseline > 0 and new_count > 0 and baseline != new_count:
+                        old = Fact(
+                            wedding_id=wedding_id,
+                            entity=entity,
+                            attribute=attribute,
+                            value=str(baseline),
+                            hash=hashlib.sha256(
+                                f"{entity}|{attribute}|{_norm(str(baseline))}".encode()
+                            ).hexdigest(),
+                            source="wedding_record",
+                        )
+                        s.add(old)
+                        s.flush()
+                except ValueError:
+                    pass
+
+        f = Fact(
+            wedding_id=wedding_id,
+            entity=entity,
+            attribute=attribute,
+            value=value,
+            hash=h,
+            source=source,
+        )
         s.add(f)
         s.flush()
+
+        # Create the Hindsight sync entry in the same SQLite transaction.
+        if old:
+            memory_text = (
+                f"{entity} {attribute} changed from {old.value} to {value}."
+            )
+        else:
+            memory_text = f"{entity}: {attribute} is {value}."
+
+        s.add(
+            MemoryOutbox(
+                fact_id=f.id,
+                wedding_id=wedding_id,
+                memory_text=memory_text,
+                source=source,
+            )
+        )
+
         if old:
             old.superseded_by = f.id
             s.add(old)
@@ -279,13 +435,62 @@ def top_conflicts(wedding_id: int | None = None, n: int = 3) -> list[dict]:
 
 
 def complete_wedding(wedding_id: int) -> dict:
+    """Anonymise private wedding data while preserving booking history."""
     with database.session() as s:
         w = s.get(Wedding, wedding_id)
         if not w:
             raise LookupError(f"Wedding {wedding_id} not found")
+
+        if w.status == "completed":
+            return w.model_dump()
+
+        # Remove per-recipient delivery records before deleting their parents.
+        draft_ids = select(Draft.id).where(Draft.wedding_id == wedding_id)
+        reminder_ids = select(Reminder.id).where(Reminder.wedding_id == wedding_id)
+
+        s.exec(
+            delete(DraftDelivery).where(DraftDelivery.draft_id.in_(draft_ids))
+        )
+        s.exec(
+            delete(ReminderDelivery).where(ReminderDelivery.reminder_id.in_(reminder_ids))
+        )
+        # Remove client-specific records.
+        for model in (
+            Customer,
+            Fact,
+            Draft,
+            Reminder,
+            ConflictRow,
+            MemoryOutbox,
+            BookingLessonWarning,
+        ):
+            s.exec(
+                delete(model).where(model.wedding_id == wedding_id)
+            )
+
+        # Preserve booking history, but remove personal Telegram identifiers.
+        bookings = s.exec(
+            select(Booking).where(Booking.wedding_id == wedding_id)
+        ).all()
+
+        for booking in bookings:
+            booking.chat_id = None
+            s.add(booking)
+
+        # Retain an anonymised completed-wedding record.
+        w.name = f"Completed wedding {wedding_id}"
+        w.date = None
+        w.venue = None
+        w.guest_count = None
+        w.budget = None
+        w.invite_code = secrets.token_urlsafe(16)
+        w.bank_id = None
+        w.faq = {}
         w.status = "completed"
+
         s.add(w)
         s.commit()
+        s.refresh(w)
         return w.model_dump()
 
 

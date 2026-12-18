@@ -6,7 +6,7 @@ import os
 from contextlib import asynccontextmanager
 from datetime import date as Date
 from datetime import datetime
-
+from agent.memory_service import create_shared_bank
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -31,6 +31,16 @@ async def _reminder_loop():
 @asynccontextmanager
 async def lifespan(_app):
     database.init_db()
+
+    try:
+        await asyncio.to_thread(create_shared_bank)
+        log.info("Shared lessons bank initialized.")
+    except Exception:
+        log.exception(
+            "Could not initialize shared lessons bank. "
+            "API will continue without shared memory."
+        )
+
     task = asyncio.create_task(_reminder_loop())
     yield
     task.cancel()

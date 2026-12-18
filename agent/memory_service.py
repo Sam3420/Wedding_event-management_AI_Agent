@@ -111,6 +111,7 @@ def recall_lessons(query: str):
             query=query,
             budget="low",
             max_tokens=1000,
+            rerank={"prune": True},
         )
     except Exception:
         logger.exception("Could not recall shared lessons")

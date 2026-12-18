@@ -56,6 +56,13 @@ export function PendingBookings({ items, act }) {
               <strong>{b.resource}</strong> ({b.resource_type}) · {b.date} {b.slot}
               {b.quantity ? ` · ${b.quantity}` : ""}
             </p>
+
+            {b.lesson_warning && (
+              <p className="lesson-warning">
+                <strong>Past planning lesson:</strong> {b.lesson_warning}
+              </p>
+            )}
+
             <button onClick={() => act(`/bookings/${b.id}/approve`)}>Approve</button>
             <button className="secondary" onClick={() => act(`/bookings/${b.id}/reject`)}>Reject</button>
           </li>
@@ -64,7 +71,6 @@ export function PendingBookings({ items, act }) {
     </Panel>
   );
 }
-
 export function ChangeLog({ items }) {
   return (
     <Panel title="Change log" empty="No changes yet." items={items}>

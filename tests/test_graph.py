@@ -16,9 +16,68 @@ def route(monkeypatch, category):
 
 def test_booking_goes_to_db(monkeypatch, state):
     route(monkeypatch, "booking")
-    monkeypatch.setattr(service, "handle_booking_message", lambda chat, text: f"booked for {chat}")
-    assert graph.run_agent(state) == "booked for 111"
+    received = {}
 
+    monkeypatch.setattr(
+        graph, "recall_lessons",
+        lambda query: "A previous florist missed the delivery deadline."
+    )
+
+    def fake_booking(chat, text, lesson_warning=None):
+        received["chat"] = chat
+        received["warning"] = lesson_warning
+        return f"booked for {chat}"
+
+    monkeypatch.setattr(service, "handle_booking_message", fake_booking)
+
+    assert graph.run_agent(state) == "booked for 111"
+    assert received["chat"] == 111
+    assert received["warning"] == (
+        "A previous florist missed the delivery deadline."
+    )
+
+def test_booking_persists_shared_lesson_warning(monkeypatch, state, reddy):
+    route(monkeypatch, "booking")
+
+    lesson = (
+        "Confirm venue delivery access and vendor setup windows "
+        "in writing before approving a booking."
+    )
+    monkeypatch.setattr(graph, "recall_lessons", lambda query: lesson)
+
+    reply = graph.run_agent(
+        state | {
+            "text": "Please book Banjara Hall on 14 Jan evening."
+        }
+    )
+
+    assert "Request saved" in reply
+    assert "pending" in reply
+
+    bookings = service.bookings(reddy.id, status="pending")
+    assert len(bookings) == 1
+    assert bookings[0]["resource"] == "Banjara Hall"
+    assert bookings[0]["lesson_warning"] == lesson
+    
+def test_booking_continues_when_shared_memory_is_unavailable(
+    monkeypatch, state
+):
+    route(monkeypatch, "booking")
+
+    def recall_fails(query):
+        raise RuntimeError("Hindsight unavailable")
+
+    received = {}
+
+    def fake_booking(chat, text, lesson_warning=None):
+        received["warning"] = lesson_warning
+        return "booking saved"
+
+    monkeypatch.setattr(graph, "recall_lessons", recall_fails)
+    monkeypatch.setattr(service, "handle_booking_message", fake_booking)
+
+    assert graph.run_agent(state) == "booking saved"
+    assert received["warning"] is None
 
 def test_update_reports_change(monkeypatch, state):
     route(monkeypatch, "update")

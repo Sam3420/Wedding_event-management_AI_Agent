@@ -59,7 +59,18 @@ class Booking(SQLModel, table=True):
     replaces_id: int | None = None
     created_at: datetime = Field(default_factory=_now)
 
+class BookingLessonWarning(SQLModel, table=True):
+    """An anonymised shared lesson relevant to a pending booking."""
+    __tablename__ = "booking_lesson_warnings"
 
+    id: int | None = Field(default=None, primary_key=True)
+    booking_id: int = Field(
+        foreign_key="bookings.id", unique=True, index=True
+    )
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    lesson_text: str
+    created_at: datetime = Field(default_factory=_now)
+    
 class Fact(SQLModel, table=True):
     __tablename__ = "facts"
     __table_args__ = (
@@ -77,6 +88,22 @@ class Fact(SQLModel, table=True):
     source: str
     created_at: datetime = Field(default_factory=_now)
     superseded_by: int | None = None
+
+
+class MemoryOutbox(SQLModel, table=True):
+    """Tracks facts that must be synchronised to Hindsight."""
+    __tablename__ = "memory_outbox"
+
+    id: int | None = Field(default=None, primary_key=True)
+    fact_id: int = Field(foreign_key="facts.id", unique=True, index=True)
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    memory_text: str
+    source: str
+    status: str = "pending"  # pending, synced
+    attempts: int = 0
+    last_error: str | None = None
+    created_at: datetime = Field(default_factory=_now)
+    synced_at: datetime | None = None
 
 
 class ConflictRow(SQLModel, table=True):
@@ -100,6 +127,18 @@ class Reminder(SQLModel, table=True):
     audience: str = "customers"  # customers (everyone who joined the wedding) or planner
     sent: bool = False
 
+class ReminderDelivery(SQLModel, table=True):
+    """Tracks reminder delivery to each individual recipient."""
+    __tablename__ = "reminder_deliveries"
+    __table_args__ = (
+        Index("uq_reminder_recipient", "reminder_id", "chat_id", unique=True),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    reminder_id: int = Field(foreign_key="reminders.id", index=True)
+    chat_id: int
+    status: str = "pending"  # pending, sent
+    sent_at: datetime | None = None
 
 class Draft(SQLModel, table=True):
     """A message the agent wrote; it reaches Telegram only after the planner approves it."""
@@ -112,3 +151,16 @@ class Draft(SQLModel, table=True):
     text: str
     status: str = "pending"  # pending, sent, approved (vendor: planner sends it), rejected
     created_at: datetime = Field(default_factory=_now)
+
+class DraftDelivery(SQLModel, table=True):
+    """Tracks delivery of a draft to each individual recipient."""
+    __tablename__ = "draft_deliveries"
+    __table_args__ = (
+        Index("uq_draft_recipient", "draft_id", "chat_id", unique=True),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    draft_id: int = Field(foreign_key="drafts.id", index=True)
+    chat_id: int
+    status: str = "pending"  # pending, sent
+    sent_at: datetime | None = None

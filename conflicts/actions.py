@@ -8,7 +8,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from db import database
-from db.models import Booking, ConflictRow, Customer, Draft, Reminder, Resource
+from db.models import (
+    Booking, ConflictRow, Customer, Draft, DraftDelivery,
+    Reminder, ReminderDelivery, Resource,
+)
 from shared.config import PLANNER_CHAT_ID
 
 log = logging.getLogger(__name__)
@@ -98,24 +101,65 @@ def reject_conflict(conflict_id: int) -> dict:
 
 
 async def approve_draft(draft_id: int, text: str | None = None) -> dict:
-    """Send the draft (or the planner's edited text) to its customer(s), then mark it sent."""
+    """Send a draft and track delivery separately for each recipient."""
     with database.session() as s:
         d = s.get(Draft, draft_id)
         if not d or d.status != "pending":
             raise LookupError(f"Pending draft {draft_id} not found")
+
         d.text = (text or d.text).strip()
         if not d.text:
             raise ValueError("Message cannot be empty")
-        if d.recipient_type == "vendor":  # no vendor chats on Telegram: the planner forwards it
+
+        if d.recipient_type == "vendor":
             d.status = "approved"
-        else:
-            chats = [d.chat_id] if d.chat_id else [
-                c.chat_id for c in s.exec(select(Customer).where(Customer.wedding_id == d.wedding_id))]
-            if not chats:
-                raise ValueError("No customer has joined this wedding on Telegram yet")
-            for chat in chats:  # an error here leaves the draft pending so the planner can retry
-                await _send(chat, d.text)
-            d.status = "sent"
+            s.add(d)
+            s.commit()
+            return d.model_dump()
+
+        chats = [d.chat_id] if d.chat_id else [
+            c.chat_id
+            for c in s.exec(
+                select(Customer).where(Customer.wedding_id == d.wedding_id)
+            )
+        ]
+
+        if not chats:
+            raise ValueError("No customer has joined this wedding on Telegram yet")
+
+        # Persist the edited draft before attempting delivery.
+        s.add(d)
+        s.commit()
+
+        for chat in chats:
+            delivery = s.exec(
+                select(DraftDelivery).where(
+                    DraftDelivery.draft_id == draft_id,
+                    DraftDelivery.chat_id == chat,
+                )
+            ).first()
+
+            if delivery and delivery.status == "sent":
+                continue
+
+            if not delivery:
+                delivery = DraftDelivery(
+                    draft_id=draft_id,
+                    chat_id=chat,
+                )
+                s.add(delivery)
+                s.commit()
+                s.refresh(delivery)
+
+            # Mark sent only after Telegram confirms success.
+            await _send(chat, d.text)
+
+            delivery.status = "sent"
+            delivery.sent_at = datetime.now(timezone.utc)
+            s.add(delivery)
+            s.commit()
+
+        d.status = "sent"
         s.add(d)
         s.commit()
         return d.model_dump()
@@ -133,29 +177,77 @@ def reject_draft(draft_id: int) -> dict:
 
 
 async def send_due_reminders(now: datetime | None = None) -> int:
-    """Send every unsent reminder that is due. Returns how many went out."""
+    """Send due reminders, tracking delivery separately for each recipient."""
     now = now or datetime.now(timezone.utc)
     done = 0
+
     with database.session() as s:
-        for r in s.exec(select(Reminder).where(Reminder.sent == False)):  # noqa: E712
-            due = r.due_at if r.due_at.tzinfo else r.due_at.replace(tzinfo=timezone.utc)
+        reminders = s.exec(
+            select(Reminder).where(Reminder.sent == False)  # noqa: E712
+        ).all()
+
+        for r in reminders:
+            due = (
+                r.due_at
+                if r.due_at.tzinfo
+                else r.due_at.replace(tzinfo=timezone.utc)
+            )
             if due > now:
                 continue
+
             if r.audience == "planner":
                 chats = [int(PLANNER_CHAT_ID)] if PLANNER_CHAT_ID else []
             else:
-                chats = [c.chat_id for c in s.exec(select(Customer).where(Customer.wedding_id == r.wedding_id))]
-            if not chats:  # stays unsent; goes out once someone joins or PLANNER_CHAT_ID is set
+                chats = [
+                    c.chat_id for c in s.exec(
+                        select(Customer).where(Customer.wedding_id == r.wedding_id)
+                    )
+                ]
+
+            if not chats:
                 log.warning("Reminder %s is due but has no recipients", r.id)
                 continue
-            try:
-                for chat in chats:
+
+            failed = False
+
+            for chat in chats:
+                delivery = s.exec(
+                    select(ReminderDelivery).where(
+                        ReminderDelivery.reminder_id == r.id,
+                        ReminderDelivery.chat_id == chat,
+                    )
+                ).first()
+
+                if delivery and delivery.status == "sent":
+                    continue
+
+                if not delivery:
+                    delivery = ReminderDelivery(
+                        reminder_id=r.id,
+                        chat_id=chat,
+                    )
+                    s.add(delivery)
+                    s.commit()
+                    s.refresh(delivery)
+
+                try:
                     await _send(chat, f"Reminder: {r.text}")
-            except Exception:  # stays unsent, retried on the next tick
-                log.exception("Reminder %s send failed", r.id)
-                continue
-            r.sent = True
-            s.add(r)
-            s.commit()
-            done += 1
+                except Exception:
+                    log.exception(
+                        "Reminder %s send to %s failed", r.id, chat
+                    )
+                    failed = True
+                    continue
+
+                delivery.status = "sent"
+                delivery.sent_at = datetime.now(timezone.utc)
+                s.add(delivery)
+                s.commit()
+
+            if not failed:
+                r.sent = True
+                s.add(r)
+                s.commit()
+                done += 1
+
     return done

@@ -37,3 +37,10 @@ fieldset label { display: block; padding: 2px 0; }
 
 .create label { display: block; font-size: 0.85rem; margin-bottom: 6px; }
 .create input { display: block; width: 100%; padding: 5px; border: 1px solid #d0d4d9; border-radius: 5px; }
+.lesson-warning {
+  background: #fff8e6;
+  border-left: 3px solid #d99b22;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}

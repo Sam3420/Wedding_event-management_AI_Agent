@@ -39,3 +39,34 @@ def test_no_customers_and_reject(reddy, sent):
     assert actions.reject_draft(d)["status"] == "rejected"
     v = service.save_draft(reddy.id, "Send 220 plates", recipient_type="vendor")
     assert asyncio.run(actions.approve_draft(v))["status"] == "approved" and sent == []
+
+def test_draft_retry_does_not_resend_to_successful_recipients(
+    reddy, monkeypatch
+):
+    service.register_customer(reddy.invite_code, 111)
+    service.register_customer(reddy.invite_code, 222)
+
+    draft_id = service.save_draft(reddy.id, "Wedding update")
+
+    delivered = []
+    failed_once = False
+
+    async def flaky_send(chat_id, text):
+        nonlocal failed_once
+
+        if chat_id == 222 and not failed_once:
+            failed_once = True
+            raise RuntimeError("Telegram temporarily unavailable")
+
+        delivered.append(chat_id)
+
+    monkeypatch.setattr(actions, "_send", flaky_send)
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(actions.approve_draft(draft_id))
+
+    result = asyncio.run(actions.approve_draft(draft_id))
+
+    assert result["status"] == "sent"
+    assert delivered.count(111) == 1
+    assert delivered.count(222) == 1

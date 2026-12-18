@@ -40,3 +40,30 @@ def test_failed_send_retries_and_bad_input(reddy, monkeypatch):
     assert service.reminders(reddy.id)[0]["sent"] is False
     with pytest.raises(ValueError):
         service.add_reminder(reddy.id, datetime(2027, 1, 1), "naive time")
+
+def test_reminder_retry_does_not_resend_to_successful_recipients(
+    reddy, monkeypatch
+):
+    service.register_customer(reddy.invite_code, 111)
+    service.register_customer(reddy.invite_code, 222)
+    service.add_reminder(reddy.id, NOW, "Wedding update")
+
+    delivered = []
+    failed_once = False
+
+    async def flaky_send(chat_id, text):
+        nonlocal failed_once
+
+        if chat_id == 222 and not failed_once:
+            failed_once = True
+            raise RuntimeError("Telegram temporarily unavailable")
+
+        delivered.append(chat_id)
+
+    monkeypatch.setattr(actions, "_send", flaky_send)
+
+    assert asyncio.run(actions.send_due_reminders(NOW)) == 0
+    assert asyncio.run(actions.send_due_reminders(NOW)) == 1
+
+    assert delivered.count(111) == 1
+    assert delivered.count(222) == 1

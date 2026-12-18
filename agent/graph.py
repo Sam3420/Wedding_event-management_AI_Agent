@@ -3,7 +3,8 @@
 import logging
 from datetime import date
 from typing import TypedDict
-
+from agent.memory_service import recall_lessons
+from agent.answers import memory_text
 from langgraph.graph import END, START, StateGraph
 
 from agent import answers, fact_service
@@ -30,7 +31,21 @@ def classify(state: AgentState) -> dict:
 
 
 def booking(state: AgentState) -> dict:
-    return {"reply": service.handle_booking_message(state["chat_id"], state["text"])}
+    warning = None
+
+    try:
+        lessons = recall_lessons(state["text"])
+        warning = memory_text(lessons).strip() or None
+    except Exception:
+        log.exception("Shared lesson recall failed during booking")
+
+    return {
+        "reply": service.handle_booking_message(
+            state["chat_id"],
+            state["text"],
+            lesson_warning=warning,
+        )
+    }
 
 
 def faq(state: AgentState) -> dict:

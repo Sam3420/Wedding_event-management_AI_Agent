@@ -30,3 +30,40 @@ def test_booking_message_from_chat(reddy, sharma):
     assert "pending" in handle_booking_message(111, "Book Banjara Hall on 14 Jan evening")
     reply = handle_booking_message(222, "Can we get Banjara Hall 14 Jan evening?")
     assert "already taken" in reply and "Options" in reply
+
+def test_booking_rejects_past_date(reddy):
+    with pytest.raises(ValueError, match="past"):
+        create_booking_request(
+            reddy.id, "Banjara Hall", date(2020, 1, 1), "evening"
+        )
+
+
+@pytest.mark.parametrize("slot", ["night", "lunch", "invalid", ""])
+def test_booking_rejects_invalid_slot(reddy, slot):
+    with pytest.raises(ValueError, match="slot"):
+        create_booking_request(reddy.id, "Banjara Hall", DAY, slot)
+
+
+@pytest.mark.parametrize("quantity", [0, -1])
+def test_booking_rejects_nonpositive_quantity(reddy, quantity):
+    with pytest.raises(ValueError, match="quantity"):
+        create_booking_request(
+            reddy.id, "Banjara Hall", DAY, "evening", quantity=quantity
+        )
+
+
+def test_booking_rejects_nonexistent_wedding():
+    with pytest.raises(ValueError, match="wedding"):
+        create_booking_request(
+            99999, "Banjara Hall", DAY, "evening"
+        )
+
+def test_completed_wedding_cannot_create_booking(reddy):
+    with database.session() as s:
+        wedding = s.get(__import__("db.models", fromlist=["Wedding"]).Wedding, reddy.id)
+        wedding.status = "completed"
+        s.add(wedding)
+        s.commit()
+
+    with pytest.raises(ValueError, match="inactive"):
+        create_booking_request(reddy.id, "Banjara Hall", DAY, "evening")
