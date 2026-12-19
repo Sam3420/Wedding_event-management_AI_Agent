@@ -12,7 +12,7 @@ from agent.memory_service import recall_lessons
 from agent.answers import memory_text
 from langgraph.graph import END, START, StateGraph
 
-from agent import answers, fact_service, memory_check
+from agent import answers, budget_agent, fact_service, memory_check
 from agent.classifier import classify_message
 from db import service
 
@@ -45,6 +45,8 @@ SMALL_TALK = re.compile(
     r"( there| ji| everyone)?\W*$", re.IGNORECASE)
 THANKS = re.compile(r"\b(thanks|thank|thx|ty)\b", re.IGNORECASE)
 ASKED_FOR_BOOKING_DETAILS = "To book, please tell me"
+TENTATIVE = re.compile(r"\b(maybe|may be|might|probably|possibly|perhaps|not sure|could be)\b",
+                       re.IGNORECASE)
 BOOKING_WORDS = re.compile(r"\b(book|booking|reserve|reservation|slot|cancel|reschedule)\b", re.IGNORECASE)
 
 
@@ -102,8 +104,9 @@ def _label(attribute: str) -> str:
 
 def update(state: AgentState) -> dict:
     source = state.get("source") or f"Telegram, {date.today():%Y-%m-%d}"
+    tentative = bool(TENTATIVE.search(state["text"])) or not service.can_confirm_changes(state.get("chat_id"))
     results = fact_service.process_message(
-        state["wedding_id"], state["wedding_name"], state["text"], source)
+        state["wedding_id"], state["wedding_name"], state["text"], source, tentative)
     flagged = []
     if any(r["status"] in ("new", "changed") and r["attribute"] not in RULE_CHECKED for r in results):
         flagged = memory_check.review(state["wedding_id"], state["text"], source)
@@ -112,7 +115,14 @@ def update(state: AgentState) -> dict:
     lines = []
     for r in results:
         what = _label(r["attribute"])
-        if r["status"] == "changed":
+        if r["attribute"] == "guest_count" and r["status"] == "changed":
+            lines.append(f"Noted: {r['value']} guests (previously {r['previous_value']}). "
+                         "Your planner is reviewing venue, catering and budget changes.")
+            _budget_proposal(state["wedding_id"], r["previous_value"], r["value"])
+        elif r["attribute"] == "guest_count_request" and r["status"] != "duplicate":
+            lines.append(f"Noted: {r['value']} guests as a possible change. The guest count stays as it is "
+                         "until it's confirmed; your planner will check with the family.")
+        elif r["status"] == "changed":
             lines.append(f"Got it, I've updated the {what} from {r['previous_value']} to {r['value']} "
                          "and let your planner know.")
         elif r["status"] == "duplicate":
@@ -123,6 +133,14 @@ def update(state: AgentState) -> dict:
     for c in flagged:
         reply += f"\n\nHeads up: {c['details'].rstrip('. ')}. I've flagged this to your planner."
     return {"reply": reply}
+
+
+def _budget_proposal(wedding_id: int, old: str, new: str) -> None:
+    """Price the change and propose cuts for the planner; the customer only gets the holding reply."""
+    try:
+        budget_agent.propose_for_guest_change(wedding_id, int(old), int(new))
+    except Exception:
+        log.exception("Budget proposal failed for wedding %s", wedding_id)
 
 
 def question(state: AgentState) -> dict:

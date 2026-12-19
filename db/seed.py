@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 
 from sqlmodel import SQLModel, select
 
-from db import database
+from db import budget_seed, database
 from db.models import Booking, Fact, Resource, Wedding
 from db.service import add_reminder, create_wedding, record_fact
 
@@ -27,12 +27,12 @@ def seed() -> None:
         s.commit()
 
     reddy, reddy_link = create_wedding(
-        "Reddy wedding", date(2027, 1, 15), "Banjara Hall", 220, 4_500_000,
+        "Reddy wedding", date(2027, 1, 15), "Banjara Hall", 220, 4_000_000,
         faq={"sangeet": "Sangeet is on 14 Jan at 7 pm, Lotus Lawn.",
              "dress code": "Sangeet: pastels. Wedding: traditional.",
              "venue address": "Banjara Hall, Road No. 12, Banjara Hills, Hyderabad."})
     sharma, sharma_link = create_wedding(
-        "Sharma wedding", date(2027, 1, 20), "Lotus Lawn", 180, 3_000_000,
+        "Sharma wedding", date(2027, 1, 20), "Lotus Lawn", 150, 2_500_000,
         faq={"sangeet": "Sangeet is on 19 Jan at 6 pm, Lotus Lawn.",
              "dress code": "Sangeet: Indo-western. Wedding: traditional.",
              "venue address": "Lotus Lawn, Gachibowli, Hyderabad."})
@@ -59,7 +59,7 @@ def seed() -> None:
                 "chat with bride's mother, 2026-10-02")
     record_fact(reddy.id, "groom's grandmother", "constraint", "Needs ground-floor room, no stairs",
                 "chat with groom, 2026-10-05")
-    record_fact(sharma.id, "Sharma wedding", "guest_count", "180", "planner form, 2026-09-01")
+    record_fact(sharma.id, "Sharma wedding", "guest_count", "150", "planner form, 2026-09-01")
     record_fact(sharma.id, "bride", "preference", "Marigold and jasmine decor",
                 "chat with bride, 2026-09-15")
     # backdate seed facts so the dashboard shows realistic sources
@@ -68,6 +68,8 @@ def seed() -> None:
             f.created_at = datetime.fromisoformat(f.source.rsplit(", ", 1)[1]).replace(tzinfo=timezone.utc)
             s.add(f)
         s.commit()
+    # budgets, family roster and remembered budget priorities (data/seed/budget)
+    lessons = budget_seed.load({"Reddy wedding": reddy.id, "Sharma wedding": sharma.id})
 
     add_reminder(reddy.id, datetime(2027, 1, 13, 4, 30, tzinfo=timezone.utc),  # 10 am IST
                  "Mehendi tomorrow at 4 pm, Lotus Lawn. Please arrive by 3:45.")
@@ -79,9 +81,16 @@ def seed() -> None:
 
     # best effort: if Hindsight is down, facts stay pending and sync on the next message
     from agent.fact_service import sync_pending_memories  # lazy: needs hindsight-client
+    from agent.memory_service import remember_planner_lesson
 
     for w in (reddy, sharma):
         sync_pending_memories(w.id)
+    try:
+        for m in lessons:
+            remember_planner_lesson(m["content"], m["context"], m["timestamp"])
+        print(f"planner-lessons: {len(lessons)} lessons retained")
+    except Exception as e:  # the budget still works: lessons fall back to past_weddings numbers
+        print(f"planner-lessons not retained ({e}); budget lessons use the past-weddings table")
 
 
 if __name__ == "__main__":

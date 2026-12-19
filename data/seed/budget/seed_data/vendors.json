@@ -1,0 +1,14 @@
+{
+  "resources": [
+    {"id": 101, "type": "venue",        "name": "Banjara Hall",            "area": "Banjara Hills", "capacity": 250, "upgrade_to": 102},
+    {"id": 102, "type": "venue",        "name": "Banjara Grand Hall",      "area": "Banjara Hills", "capacity": 350, "upgrade_cost_from_101": 150000},
+    {"id": 103, "type": "venue",        "name": "Lotus Lawns",             "area": "Gachibowli",    "capacity": 200},
+    {"id": 201, "type": "caterer",      "name": "Annapurna Caterers",      "area": "Ameerpet",      "price_per_guest": 3600},
+    {"id": 202, "type": "caterer",      "name": "Spice Route",             "area": "Kondapur",      "price_per_guest": 3200},
+    {"id": 301, "type": "decorator",    "name": "Bloom & Petal Decor",     "area": "Jubilee Hills"},
+    {"id": 401, "type": "photographer", "name": "Frame Story Studios",     "area": "Madhapur"},
+    {"id": 501, "type": "entertainment","name": "Sur Sangam Live Band",    "area": "Secunderabad"},
+    {"id": 502, "type": "entertainment","name": "DJ Nikhil",               "area": "Hitech City"},
+    {"id": 601, "type": "logistics",    "name": "Deccan Stays & Transfers","area": "Hyderabad"}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "_note": "Amounts in whole rupees. is_addon = added after the original plan (scope creep). requested_by = telegram_user_id.",
+  "budget_items": [
+    {"id": 1001, "wedding_id": 1, "category": "venue",         "description": "Banjara Hall, 3 functions",             "vendor_id": 101, "amount": 600000, "is_addon": false},
+    {"id": 1002, "wedding_id": 1, "category": "catering",      "description": "Annapurna package, 220 guests x 3600",  "vendor_id": 201, "amount": 792000, "is_addon": false},
+    {"id": 1003, "wedding_id": 1, "category": "decor",         "description": "Mandap and stage structure",            "vendor_id": 301, "amount": 320000, "is_addon": false},
+    {"id": 1004, "wedding_id": 1, "category": "decor",         "description": "Stage flowers (all functions)",         "vendor_id": 301, "amount": 360000, "is_addon": false},
+    {"id": 1005, "wedding_id": 1, "category": "decor",         "description": "Silk drapes, hall and mandap",          "vendor_id": 301, "amount": 220000, "is_addon": false},
+    {"id": 1006, "wedding_id": 1, "category": "photography",   "description": "Photo + video, 3 functions",            "vendor_id": 401, "amount": 340000, "is_addon": false},
+    {"id": 1007, "wedding_id": 1, "category": "photography",   "description": "Drone coverage",                        "vendor_id": 401, "amount": 60000,  "is_addon": false},
+    {"id": 1008, "wedding_id": 1, "category": "entertainment", "description": "Live band, Sangeet",                    "vendor_id": 501, "amount": 170000, "is_addon": false},
+    {"id": 1009, "wedding_id": 1, "category": "entertainment", "description": "DJ, Sangeet after-party",               "vendor_id": 502, "amount": 80000,  "is_addon": false},
+    {"id": 1010, "wedding_id": 1, "category": "makeup_attire", "description": "Bridal makeup and draping",             "vendor_id": null, "amount": 200000, "is_addon": false},
+    {"id": 1011, "wedding_id": 1, "category": "logistics",     "description": "Hotel rooms, 30 rooms x 2 nights",      "vendor_id": 601, "amount": 270000, "is_addon": false},
+    {"id": 1012, "wedding_id": 1, "category": "logistics",     "description": "Guest cars and airport pickups",        "vendor_id": 601, "amount": 100000, "is_addon": false},
+    {"id": 1013, "wedding_id": 1, "category": "invitations",   "description": "Invites + return gifts, 220 x 800",     "vendor_id": null, "amount": 176000, "is_addon": false},
+
+    {"id": 1101, "wedding_id": 1, "category": "decor",         "description": "LED wall for Sangeet stage",            "vendor_id": 301, "amount": 120000, "is_addon": true, "requested_by": 55187, "requested_on": "2026-09-10", "reason": "Friends want to play a video montage"},
+    {"id": 1102, "wedding_id": 1, "category": "makeup_attire", "description": "Second mehendi artist",                 "vendor_id": null, "amount": 45000,  "is_addon": true, "requested_by": 55102, "requested_on": "2026-10-05", "reason": "About 40 ladies need mehendi"},
+    {"id": 1103, "wedding_id": 1, "category": "catering",      "description": "Welcome drinks counter at reception",   "vendor_id": 201, "amount": 60000,  "is_addon": true, "requested_by": 55240, "requested_on": "2026-11-02", "reason": "Guests arrive straight from the station"},
+
+    {"id": 2001, "wedding_id": 2, "category": "venue",         "description": "Lotus Lawns, 2 functions",              "vendor_id": 103, "amount": 350000, "is_addon": false},
+    {"id": 2002, "wedding_id": 2, "category": "catering",      "description": "Caterer package, 150 guests x 3000",    "vendor_id": null, "amount": 450000, "is_addon": false},
+    {"id": 2003, "wedding_id": 2, "category": "decor",         "description": "Full floral decor, 2 functions",        "vendor_id": 301, "amount": 700000, "is_addon": false},
+    {"id": 2004, "wedding_id": 2, "category": "photography",   "description": "Photo + video + pre-wedding shoot",     "vendor_id": 401, "amount": 350000, "is_addon": false},
+    {"id": 2005, "wedding_id": 2, "category": "entertainment", "description": "DJ, reception",                         "vendor_id": 502, "amount": 120000, "is_addon": false},
+    {"id": 2006, "wedding_id": 2, "category": "makeup_attire", "description": "Bridal makeup",                         "vendor_id": null, "amount": 150000, "is_addon": false},
+    {"id": 2007, "wedding_id": 2, "category": "logistics",     "description": "Guest transfers",                       "vendor_id": 601, "amount": 120000, "is_addon": false},
+    {"id": 2008, "wedding_id": 2, "category": "invitations",   "description": "Invites + return gifts, 150 x 600",     "vendor_id": null, "amount": 90000,  "is_addon": false},
+
+    {"id": 2101, "wedding_id": 2, "category": "decor",         "description": "Floral entrance tunnel",                "vendor_id": 301, "amount": 90000,  "is_addon": true, "requested_by": 56010, "requested_on": "2026-11-20", "reason": "Saw it on Instagram, wants it for photos"}
+  ]
+}

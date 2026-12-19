@@ -1,0 +1,13 @@
+{
+  "_note": "Per-wedding rules the CODE uses to price a guest-count change. The LLM never does this arithmetic.",
+  "cost_drivers": [
+    {"wedding_id": 1, "category": "catering",    "kind": "per_guest", "rate": 3600, "label": "Annapurna package, 3 functions"},
+    {"wedding_id": 1, "category": "invitations", "kind": "per_guest", "rate": 800,  "label": "Invite + return gift"},
+    {"wedding_id": 1, "category": "logistics",   "kind": "rooms",     "out_of_town_ratio": 0.25, "guests_per_room": 2, "nights": 2, "room_rate": 4500, "label": "Hotel rooms for out-of-town guests"},
+    {"wedding_id": 1, "category": "venue",       "kind": "capacity",  "label": "Upgrade hall when guests exceed capacity"},
+
+    {"wedding_id": 2, "category": "catering",    "kind": "per_guest", "rate": 3000, "label": "Caterer package, 2 functions"},
+    {"wedding_id": 2, "category": "invitations", "kind": "per_guest", "rate": 600,  "label": "Invite + return gift"},
+    {"wedding_id": 2, "category": "venue",       "kind": "capacity",  "label": "Upgrade hall when guests exceed capacity"}
+  ]
+}

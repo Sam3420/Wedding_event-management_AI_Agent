@@ -84,12 +84,17 @@ def process_message(
     wedding_name: str,
     text: str,
     source: str,
+    tentative: bool = False,
 ) -> list[dict]:
+    """tentative: a "maybe", or a family member who can't confirm changes; a guest count
+    is then stored as a request and the wedding's count stays as it is."""
 
     facts = extract_facts(text, wedding_name)
     results = []
 
     for fact in facts:
+        if tentative and fact.get("attribute") == "guest_count":
+            fact = {**fact, "attribute": "guest_count_request"}
         try:
             result = service.record_fact(
                 wedding_id=wedding_id,

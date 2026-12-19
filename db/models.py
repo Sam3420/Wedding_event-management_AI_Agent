@@ -29,6 +29,19 @@ class Customer(SQLModel, table=True):
     wedding_id: int = Field(foreign_key="weddings.id", index=True)
     name: str | None = None
     role: str | None = None
+    can_confirm_changes: bool = True  # False: their guest-count changes are only requests
+
+
+class Member(SQLModel, table=True):
+    """The family roster from the planner's records; who said what, and who can approve changes."""
+    __tablename__ = "members"
+    telegram_user_id: int = Field(primary_key=True)
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    name: str
+    role: str | None = None
+    side: str | None = None
+    is_primary: bool = False
+    can_confirm_changes: bool = True
 
 
 class Resource(SQLModel, table=True):
@@ -37,6 +50,8 @@ class Resource(SQLModel, table=True):
     type: str  # venue, caterer, florist, photographer
     name: str = Field(unique=True)
     capacity: int | None = None
+    upgrade_to: int | None = None  # resources.id of the bigger venue
+    upgrade_cost: int | None = None  # rupees to move to upgrade_to
 
 
 class Booking(SQLModel, table=True):
@@ -174,4 +189,79 @@ class ChatMessage(SQLModel, table=True):
     chat_id: int = Field(index=True)
     role: str  # customer, assistant
     text: str
+    created_at: datetime = Field(default_factory=_now)
+
+
+# ---------- budget (all amounts are whole rupees) ----------
+
+class BudgetItem(SQLModel, table=True):
+    __tablename__ = "budget_items"
+    id: int | None = Field(default=None, primary_key=True)
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    category: str
+    description: str
+    amount: int
+    is_addon: bool = False  # added after the original plan (scope creep)
+    requested_by: int | None = None  # members.telegram_user_id
+    requested_on: Date | None = None
+    reason: str | None = None
+    status: str = "committed"  # committed, removed
+
+
+class CostDriver(SQLModel, table=True):
+    """How a guest-count change moves money: per_guest, rooms or capacity."""
+    __tablename__ = "cost_drivers"
+    id: int | None = Field(default=None, primary_key=True)
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    category: str
+    kind: str
+    label: str
+    rate: int | None = None
+    out_of_town_ratio: float | None = None
+    guests_per_room: int | None = None
+    nights: int | None = None
+    room_rate: int | None = None
+
+
+class SavingsOption(SQLModel, table=True):
+    __tablename__ = "savings_options"
+    id: str = Field(primary_key=True)  # e.g. R1
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    category: str
+    description: str
+    saving: int
+    affects_item: int | None = None  # budget_items.id
+    needs_ok_from: int | None = None  # members.telegram_user_id
+    status: str = "available"  # available, applied
+
+
+class PastWedding(SQLModel, table=True):
+    """Finished weddings, client names removed: planned vs actual per category."""
+    __tablename__ = "past_weddings"
+    id: str = Field(primary_key=True)
+    month: str
+    guests: int
+    late_guest_change: bool = False
+    planned: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    actual: dict = Field(default_factory=dict, sa_column=Column(JSON))
+
+
+class BudgetProposal(SQLModel, table=True):
+    """Cuts the agent proposes; nothing changes until the planner approves."""
+    __tablename__ = "budget_proposals"
+    id: int | None = Field(default=None, primary_key=True)
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    kind: str  # guest_change, savings
+    old_count: int | None = None
+    new_count: int | None = None
+    impact: list = Field(default_factory=list, sa_column=Column(JSON))  # [{category, description, amount}]
+    impact_total: int = 0
+    gap: int = 0  # rupees the cuts must close
+    option_ids: list = Field(default_factory=list, sa_column=Column(JSON))
+    saving: int = 0
+    protected: list = Field(default_factory=list, sa_column=Column(JSON))  # [{category, said, source, date}]
+    needs_ok_from: list = Field(default_factory=list, sa_column=Column(JSON))  # [{name, role, item, asked_on}]
+    lesson: str | None = None
+    explanation: str = ""
+    status: str = "pending"  # pending, approved, rejected, superseded
     created_at: datetime = Field(default_factory=_now)

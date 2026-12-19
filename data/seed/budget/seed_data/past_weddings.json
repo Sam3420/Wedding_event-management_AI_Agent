@@ -1,0 +1,173 @@
+{
+  "_note": "Six finished weddings by the same planner. Client names removed. Rupees.",
+  "past_weddings": [
+    {
+      "id": "P1",
+      "month": "2025-11",
+      "guests": 260,
+      "late_guest_change": true,
+      "planned": {
+        "venue": 520000,
+        "catering": 900000,
+        "decor": 820000,
+        "photography": 380000,
+        "entertainment": 220000,
+        "makeup_attire": 180000,
+        "logistics": 340000,
+        "invitations": 200000
+      },
+      "actual": {
+        "venue": 520000,
+        "catering": 985000,
+        "decor": 1025000,
+        "photography": 380000,
+        "entertainment": 230000,
+        "makeup_attire": 185000,
+        "logistics": 445000,
+        "invitations": 215000
+      },
+      "planned_total": 3560000,
+      "actual_total": 3985000
+    },
+    {
+      "id": "P2",
+      "month": "2025-12",
+      "guests": 240,
+      "late_guest_change": false,
+      "planned": {
+        "venue": 550000,
+        "catering": 860000,
+        "decor": 780000,
+        "photography": 380000,
+        "entertainment": 220000,
+        "makeup_attire": 180000,
+        "logistics": 320000,
+        "invitations": 190000
+      },
+      "actual": {
+        "venue": 550000,
+        "catering": 890000,
+        "decor": 897000,
+        "photography": 380000,
+        "entertainment": 230000,
+        "makeup_attire": 190000,
+        "logistics": 330000,
+        "invitations": 195000
+      },
+      "planned_total": 3480000,
+      "actual_total": 3662000
+    },
+    {
+      "id": "P3",
+      "month": "2025-12",
+      "guests": 220,
+      "late_guest_change": false,
+      "planned": {
+        "venue": 500000,
+        "catering": 790000,
+        "decor": 760000,
+        "photography": 350000,
+        "entertainment": 200000,
+        "makeup_attire": 170000,
+        "logistics": 300000,
+        "invitations": 176000
+      },
+      "actual": {
+        "venue": 500000,
+        "catering": 810000,
+        "decor": 889000,
+        "photography": 355000,
+        "entertainment": 200000,
+        "makeup_attire": 175000,
+        "logistics": 312000,
+        "invitations": 176000
+      },
+      "planned_total": 3246000,
+      "actual_total": 3417000
+    },
+    {
+      "id": "P4",
+      "month": "2026-01",
+      "guests": 300,
+      "late_guest_change": true,
+      "planned": {
+        "venue": 600000,
+        "catering": 940000,
+        "decor": 900000,
+        "photography": 400000,
+        "entertainment": 250000,
+        "makeup_attire": 200000,
+        "logistics": 380000,
+        "invitations": 210000
+      },
+      "actual": {
+        "venue": 650000,
+        "catering": 1110000,
+        "decor": 1098000,
+        "photography": 400000,
+        "entertainment": 260000,
+        "makeup_attire": 200000,
+        "logistics": 505000,
+        "invitations": 240000
+      },
+      "planned_total": 3880000,
+      "actual_total": 4463000
+    },
+    {
+      "id": "P5",
+      "month": "2026-01",
+      "guests": 200,
+      "late_guest_change": false,
+      "planned": {
+        "venue": 450000,
+        "catering": 720000,
+        "decor": 700000,
+        "photography": 330000,
+        "entertainment": 180000,
+        "makeup_attire": 160000,
+        "logistics": 280000,
+        "invitations": 160000
+      },
+      "actual": {
+        "venue": 450000,
+        "catering": 735000,
+        "decor": 819000,
+        "photography": 330000,
+        "entertainment": 185000,
+        "makeup_attire": 160000,
+        "logistics": 290000,
+        "invitations": 160000
+      },
+      "planned_total": 2980000,
+      "actual_total": 3129000
+    },
+    {
+      "id": "P6",
+      "month": "2026-02",
+      "guests": 180,
+      "late_guest_change": false,
+      "planned": {
+        "venue": 420000,
+        "catering": 650000,
+        "decor": 600000,
+        "photography": 320000,
+        "entertainment": 170000,
+        "makeup_attire": 150000,
+        "logistics": 250000,
+        "invitations": 144000
+      },
+      "actual": {
+        "venue": 420000,
+        "catering": 660000,
+        "decor": 672000,
+        "photography": 320000,
+        "entertainment": 170000,
+        "makeup_attire": 150000,
+        "logistics": 260000,
+        "invitations": 144000
+      },
+      "planned_total": 2704000,
+      "actual_total": 2796000
+    }
+  ]
+}

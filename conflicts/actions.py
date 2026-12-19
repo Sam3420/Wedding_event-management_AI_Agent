@@ -89,6 +89,25 @@ def resolve_conflict(conflict_id: int, option_idx: int) -> dict:
         return c.model_dump()
 
 
+def approve_budget_proposal(proposal_id: int) -> dict:
+    from db import budget  # lazy: keeps this module's imports light
+
+    p = budget.approve_proposal(proposal_id)
+    cuts = [o["description"] for o in budget.budget_view(p["wedding_id"])["proposal"]["options"]]
+    what = (f"the budget for {p['new_count']} guests" if p["kind"] == "guest_change"
+            else "the budget changes")
+    text = f"Your planner approved {what}." + (f" Changes: {'; '.join(cuts)}." if cuts else "")
+    with database.session() as s:
+        _notify_wedding(s, p["wedding_id"], text)
+    return p
+
+
+def reject_budget_proposal(proposal_id: int) -> dict:
+    from db import budget
+
+    return budget.reject_proposal(proposal_id)
+
+
 def reject_conflict(conflict_id: int) -> dict:
     with database.session() as s:
         c = s.get(ConflictRow, conflict_id)

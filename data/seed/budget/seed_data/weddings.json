@@ -1,0 +1,41 @@
+{
+  "planner": {"name": "Priya Rao", "telegram_user_id": 50001},
+  "weddings": [
+    {
+      "id": 1,
+      "slug": "reddy",
+      "name": "Reddy wedding",
+      "date": "2027-02-14",
+      "city": "Hyderabad",
+      "guest_count": 220,
+      "total_budget": 4000000,
+      "venue_resource_id": 101,
+      "invite_code": "REDDY2027",
+      "bank_id": "wedding-reddy",
+      "status": "active",
+      "members": [
+        {"telegram_user_id": 55102, "name": "Lakshmi", "role": "bride's mother", "side": "bride", "is_primary": true,  "can_confirm_changes": true},
+        {"telegram_user_id": 55187, "name": "Arjun",   "role": "groom",          "side": "groom", "is_primary": false, "can_confirm_changes": true},
+        {"telegram_user_id": 55240, "name": "Ravi",    "role": "groom's father", "side": "groom", "is_primary": false, "can_confirm_changes": true},
+        {"telegram_user_id": 55311, "name": "Kiran",   "role": "cousin",         "side": "bride", "is_primary": false, "can_confirm_changes": false}
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "sharma",
+      "name": "Sharma wedding",
+      "date": "2027-01-24",
+      "city": "Hyderabad",
+      "guest_count": 150,
+      "total_budget": 2500000,
+      "venue_resource_id": 103,
+      "invite_code": "SHARMA2027",
+      "bank_id": "wedding-sharma",
+      "status": "active",
+      "members": [
+        {"telegram_user_id": 56010, "name": "Meena", "role": "bride", "side": "bride", "is_primary": true, "can_confirm_changes": true},
+        {"telegram_user_id": 56044, "name": "Rohit", "role": "groom", "side": "groom", "is_primary": false, "can_confirm_changes": true}
+      ]
+    }
+  ]
+}

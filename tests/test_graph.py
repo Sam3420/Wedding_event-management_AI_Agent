@@ -85,7 +85,7 @@ def test_update_reports_change(monkeypatch, state):
         {"attribute": "guest_count", "value": "280", "status": "changed", "previous_value": "220"},
         {"attribute": "flowers", "value": "hydrangeas", "status": "duplicate", "previous_value": None}])
     reply = graph.run_agent(state)
-    assert "updated the guest count from 220 to 280" in reply
+    assert "Noted: 280 guests (previously 220)" in reply
     assert "already have that noted: flowers" in reply
 
 
@@ -98,7 +98,7 @@ def test_update_and_question_in_one_message(monkeypatch, state):
     monkeypatch.setattr(answers, "answer_question", lambda wid, q, history="": order.append("answer") or "Hydrangeas.")
     reply = graph.run_agent(state)
     assert order == ["update", "answer"]
-    assert reply.startswith("Got it, I've updated the guest count from 280 to 300")
+    assert reply.startswith("Noted: 300 guests (previously 280)")
     assert reply.endswith("Hydrangeas.")
 
 

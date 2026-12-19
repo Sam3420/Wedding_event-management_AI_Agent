@@ -1,0 +1,18 @@
+{
+  "_note": "Pre-priced ways to save money. CODE filters them by the family's remembered priorities and picks the smallest set that closes the gap. The LLM only explains the choice.",
+  "savings_options": [
+    {"id": "R1", "wedding_id": 1, "category": "decor",         "description": "Switch silk drapes to georgette",         "saving": 80000,  "affects_item": 1005, "needs_ok_from": null},
+    {"id": "R2", "wedding_id": 1, "category": "decor",         "description": "Cut stage flowers by a third",            "saving": 120000, "affects_item": 1004, "needs_ok_from": null},
+    {"id": "R3", "wedding_id": 1, "category": "decor",         "description": "Drop the LED wall",                       "saving": 120000, "affects_item": 1101, "needs_ok_from": 55187},
+    {"id": "R4", "wedding_id": 1, "category": "entertainment", "description": "Sangeet with DJ only, no live band",      "saving": 80000,  "affects_item": 1008, "needs_ok_from": null},
+    {"id": "R5", "wedding_id": 1, "category": "logistics",     "description": "Shared shuttles instead of private cars",  "saving": 50000,  "affects_item": 1012, "needs_ok_from": null},
+    {"id": "R6", "wedding_id": 1, "category": "catering",      "description": "Drop one live food counter",              "saving": 70000,  "affects_item": 1002, "needs_ok_from": null},
+    {"id": "R7", "wedding_id": 1, "category": "photography",   "description": "Drop drone coverage",                     "saving": 60000,  "affects_item": 1007, "needs_ok_from": null},
+
+    {"id": "S1", "wedding_id": 2, "category": "catering",      "description": "Simpler menu, two fewer dishes",          "saving": 45000,  "affects_item": 2002, "needs_ok_from": null},
+    {"id": "S2", "wedding_id": 2, "category": "catering",      "description": "Drop the dessert live counter",           "saving": 35000,  "affects_item": 2002, "needs_ok_from": null},
+    {"id": "S3", "wedding_id": 2, "category": "decor",         "description": "Smaller floral tunnel",                   "saving": 40000,  "affects_item": 2101, "needs_ok_from": 56010},
+    {"id": "S4", "wedding_id": 2, "category": "photography",   "description": "Drop the pre-wedding shoot",              "saving": 50000,  "affects_item": 2004, "needs_ok_from": null},
+    {"id": "S5", "wedding_id": 2, "category": "entertainment", "description": "Shorter DJ set",                          "saving": 20000,  "affects_item": 2005, "needs_ok_from": null}
+  ]
+}

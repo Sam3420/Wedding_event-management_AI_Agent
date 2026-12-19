@@ -44,6 +44,12 @@ Rules:
    as facts.
 8. Extract multiple facts when the message contains multiple
    distinct pieces of information.
+9. When someone says a budget area must not be cut, or can be cut or
+   kept simple, extract entity = the area, one of: venue, catering,
+   decor, photography, entertainment, makeup_attire, logistics,
+   invitations (food -> catering, flowers -> decor, photos -> photography,
+   DJ/band/music -> entertainment, rooms/cars -> logistics);
+   attribute = "budget_priority"; value = "non_negotiable" or "flexible".
 """
 
 

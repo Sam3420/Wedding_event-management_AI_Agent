@@ -9,6 +9,7 @@ from shared.config import HINDSIGHT_API_URL
 logger = logging.getLogger(__name__)
 
 SHARED_BANK_ID = "shared-lessons"
+PLANNER_LESSONS_BANK = "planner-lessons"  # budget lessons; planner-only, never in customer replies
 
 
 def get_client() -> Hindsight:
@@ -116,6 +117,23 @@ def recall_lessons(query: str):
     except Exception:
         logger.exception("Could not recall shared lessons")
         raise
+    finally:
+        client.close()
+
+
+def remember_planner_lesson(text: str, context: str, ts: str):
+    client = get_client()
+    try:
+        return client.retain(bank_id=PLANNER_LESSONS_BANK, content=text, context=context,
+                             timestamp=ts, tags=["lesson"])
+    finally:
+        client.close()
+
+
+def recall_planner_lessons(query: str):
+    client = get_client()
+    try:
+        return client.recall(bank_id=PLANNER_LESSONS_BANK, query=query, budget="low", max_tokens=800)
     finally:
         client.close()
 

@@ -26,12 +26,12 @@ def db(monkeypatch):
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
     """Tests never call Groq or Hindsight; a test that needs one fakes it."""
-    from agent import answers, classifier, drafts, extractor, fact_service, graph, memory_service
+    from agent import answers, budget_agent, classifier, drafts, extractor, fact_service, graph, memory_service
 
     def blocked(*a, **kw):
         raise RuntimeError("network disabled in tests")
 
-    for mod in (answers, classifier, drafts, extractor):
+    for mod in (answers, budget_agent, classifier, drafts, extractor):
         monkeypatch.setattr(mod, "Groq", blocked)
     monkeypatch.setattr(answers, "recall_for", blocked)
     monkeypatch.setattr(drafts, "recall_for", blocked)

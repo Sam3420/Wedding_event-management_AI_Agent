@@ -21,7 +21,7 @@ from shared.config import BOT_USERNAME
 SLOTS = ["morning", "afternoon", "evening"]
 LIVE = ("pending", "confirmed")
 # a new value for one of these replaces the old one; other attributes accumulate
-SINGLE_VALUED = {"guest_count", "venue", "budget", "date", "menu"}
+SINGLE_VALUED = {"guest_count", "venue", "budget", "date", "menu", "budget_priority"}
 
 
 # ---------- converters to the shared contract ----------
@@ -63,6 +63,13 @@ def get_wedding_for_chat(chat_id: int) -> c.Wedding | None:
     with database.session() as s:
         cust = s.get(Customer, chat_id)
         return _wedding(s.get(Wedding, cust.wedding_id)) if cust else None
+
+
+def can_confirm_changes(chat_id: int | None) -> bool:
+    """False for family members whose changes are only requests (e.g. a cousin)."""
+    with database.session() as s:
+        cust = s.get(Customer, chat_id) if chat_id is not None else None
+        return cust.can_confirm_changes if cust else True
 
 
 def get_wedding_faq(wedding_id: int) -> dict:

@@ -204,6 +204,52 @@ def lessons():
     return service.lesson_lines(text)
 
 
+class SavingsRequest(BaseModel):
+    target: int  # rupees the planner wants to save
+
+
+@app.get("/weddings/{wedding_id}/budget")
+def wedding_budget(wedding_id: int):
+    from db import budget
+
+    return _act(budget.budget_view, wedding_id)
+
+
+@app.post("/weddings/{wedding_id}/budget/savings")
+def where_to_save(wedding_id: int, req: SavingsRequest):
+    """'Where can we save ₹28,000?': cuts picked from the family's remembered priorities."""
+    from agent import budget_agent  # lazy: needs Groq
+
+    if req.target <= 0:
+        raise HTTPException(422, "Target must be a positive amount in rupees")
+    return _act(budget_agent.propose_savings, wedding_id, req.target)
+
+
+@app.post("/budget/proposals/{proposal_id}/approve")
+def approve_budget(proposal_id: int):
+    return _act(actions.approve_budget_proposal, proposal_id)
+
+
+@app.post("/budget/proposals/{proposal_id}/reject")
+def reject_budget(proposal_id: int):
+    return _act(actions.reject_budget_proposal, proposal_id)
+
+
+@app.get("/budget/insights")
+def budget_insights():
+    """Past weddings planned vs actual, plus lessons from Hindsight's planner-lessons bank."""
+    from agent.answers import memory_text
+    from agent.memory_service import recall_planner_lessons
+    from db import budget
+
+    out = budget.insights()
+    try:
+        recalled = service.lesson_lines(memory_text(recall_planner_lessons("budget overrun lessons")))
+    except Exception:
+        recalled = []  # Hindsight down: keep the lessons computed from past_weddings
+    return out | {"lessons": recalled or out["lessons"], "lessons_from": "hindsight" if recalled else "history"}
+
+
 @app.get("/weddings/{wedding_id}/drafts")
 def drafts(wedding_id: int, status: str | None = None):
     return service.drafts(wedding_id, status)
