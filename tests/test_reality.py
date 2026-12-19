@@ -272,3 +272,17 @@ def test_a_groq_error_is_not_cached(iyer, monkeypatch):
     assert (first["summary"], first["client_draft"]) == reality_agent.templates(reality.reality_check(iyer))
     monkeypatch.setattr(reality_agent, "Groq", fake_groq({"summary": "s", "client_draft": "c"}, []))
     assert reality_agent.reality_check(iyer)["summary"] == "s"
+
+
+def test_mood_board_survives_groq_being_down(empty_iyer, monkeypatch):
+    """Groq's daily cap ran out during the live run and the mood board was lost; now rules take over."""
+    monkeypatch.setattr(reality_agent, "GROQ_API_KEY", "k")
+
+    class Down:
+        def __init__(self, api_key):
+            raise RuntimeError("429 requests per day")
+    monkeypatch.setattr(reality_agent, "Groq", Down)
+    rows = reality_agent.intake(empty_iyer, SEED["wishlist_message"]["text"], from_user_id=57001)
+    expected = {(w["expected_item_id"], w["tag"]) for w in SEED["wishlist"] if w["expected_item_id"] != "guest_transfers"}
+    assert {(r["item_id"], r["tag"]) for r in rows} == expected
+    assert len(rows) == 12

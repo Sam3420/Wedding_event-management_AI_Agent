@@ -66,8 +66,39 @@ def _groq_json(system: str, user: str, max_tokens: int = 900) -> dict:
 
 # ---------- parse and match ----------
 
+TAG_WORDS = (("must", re.compile(r"must[- ]haves?|non[- ]negotiable", re.I)),
+             ("nice", re.compile(r"nice[- ]to[- ]haves?|optional|if possible", re.I)))
+LIST_SPLIT = re.compile(r",\s*(?:and\s+)?|;\s*|\s+and\s+(?=(?:a|an|the)\s)", re.I)
+
+
+def rule_parse(text: str) -> list[dict]:
+    """Fallback when Groq is down: commas list the wishes; a sentence saying "… are must-haves"
+    or "… are nice-to-have" tags the wishes it names. Never invents a wish."""
+    wishes, tagged = [], []
+    sentences = [x for x in re.split(r"(?<=[.!?])\s+", text.strip()) if x.strip()]
+    for sent in sentences:
+        tag = next((t for t, rx in TAG_WORDS if rx.search(sent)), None)
+        body = re.split(r"\b(?:are|is)\b", sent, maxsplit=1)[0] if tag else sent
+        split = re.compile(r",\s*|;\s*|\s+and\s+", re.I) if tag else LIST_SPLIT  # tag lines name short items
+        parts = [x.strip(" .!?:") for x in split.split(body) if x.strip(" .!?:")]
+        if tag:
+            tagged += [(tag, _tokens(x)) for x in parts if _tokens(x)]
+        elif len(parts) > 1 or len(sentences) == 1:  # skip lone lines like "Here's my mood board!"
+            wishes += parts
+    out = []
+    for w in wishes:
+        words = _tokens(w)
+        tag = next((t for t, names in tagged if names <= words), "want")
+        out.append({"wish": w[:1].upper() + w[1:120], "tag": tag})
+    return out
+
+
 def parse_wishlist(text: str) -> list[dict]:
-    wishes = _groq_json(PARSE_PROMPT, text).get("wishes") or []
+    try:
+        wishes = _groq_json(PARSE_PROMPT, text).get("wishes") or []
+    except Exception:
+        log.warning("Wishlist parsing failed (Groq); using the rule-based split", exc_info=True)
+        return rule_parse(text)
     return [{"wish": str(w["wish"]).strip()[:120], "tag": w.get("tag") if w.get("tag") in ("must", "nice") else "want"}
             for w in wishes if str(w.get("wish", "")).strip()]
 
