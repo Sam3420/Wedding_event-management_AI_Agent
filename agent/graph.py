@@ -118,7 +118,7 @@ def update(state: AgentState) -> dict:
             lines.append(f"Noted: {what}, {r['value']}.")
     reply = " ".join(lines)
     for c in flagged:
-        reply += f"\n\nHeads up: {c['details']} I've flagged this to your planner."
+        reply += f"\n\nHeads up: {c['details'].rstrip('. ')}. I've flagged this to your planner."
     return {"reply": reply}
 
 
