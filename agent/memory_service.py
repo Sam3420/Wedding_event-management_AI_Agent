@@ -144,6 +144,10 @@ def wrap_up(wedding_id: int):
             ),
             budget="low",
             max_tokens=1500,
+            # search the stored facts themselves: observations are off to save tokens,
+            # and without this reflect searches those, finds nothing and writes generic advice
+            fact_types=["world", "experience"],
+            exclude_mental_models=True,
         )
 
         # Extract the reflection text from the SDK response.
