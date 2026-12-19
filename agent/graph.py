@@ -69,12 +69,16 @@ def booking(state: AgentState) -> dict:
     except Exception:
         log.exception("Shared lesson recall failed during booking")
 
-    text = state["text"]
     history = state.get("history") or []
-    # "evening" answering "To book, please tell me ...": add the request it completes
-    if len(history) >= 2 and history[-1]["role"] == "assistant" \
-            and history[-1]["text"].startswith(ASKED_FOR_BOOKING_DETAILS):
-        text = f"{history[-2]['text']} {text}"
+    # "evening" answering "To book, please tell me ...": add every message of the
+    # request it completes, so details given across several messages add up
+    parts, i = [state["text"]], len(history) - 1
+    while i >= 1 and history[i]["role"] == "assistant" \
+            and history[i]["text"].startswith(ASKED_FOR_BOOKING_DETAILS) \
+            and history[i - 1]["role"] == "customer":
+        parts.insert(0, history[i - 1]["text"])
+        i -= 2
+    text = " ".join(parts)
 
     return {
         "reply": service.handle_booking_message(

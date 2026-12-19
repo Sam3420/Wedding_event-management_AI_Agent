@@ -48,3 +48,20 @@ def test_wrap_up_deletes_chat_history(state, reddy):
     service.add_chat_message(reddy.id, 111, "customer", "private")
     service.complete_wedding(reddy.id)
     assert service.recent_chat(reddy.id, 111) == []
+
+
+def test_booking_details_add_up_over_several_messages(monkeypatch, state, reddy):
+    """The real chat: 'Book lens and light on 19th Jan' -> 'Morning' -> '19th'."""
+    from db import database
+    from db.models import Resource
+
+    with database.session() as s:
+        s.add(Resource(type="photographer", name="Lens & Light"))
+        s.commit()
+    monkeypatch.setattr(graph, "classify_message", lambda text, history="": ["booking"])
+    first = graph.run_agent(state | {"text": "Book lens and light"})
+    assert first.startswith(graph.ASKED_FOR_BOOKING_DETAILS) and "Lens & Light" in first
+    second = graph.run_agent(state | {"text": "Morning"})
+    assert "the date" in second and "So far I have: Lens & Light, morning" in second
+    third = graph.run_agent(state | {"text": "19th"})  # wedding month (Jan) assumed
+    assert third.startswith("Request saved: Lens & Light on 19 Jan morning")

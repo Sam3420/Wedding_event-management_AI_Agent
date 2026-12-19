@@ -67,3 +67,26 @@ def test_completed_wedding_cannot_create_booking(reddy):
 
     with pytest.raises(ValueError, match="inactive"):
         create_booking_request(reddy.id, "Banjara Hall", DAY, "evening")
+
+@pytest.mark.parametrize("text, expected", [
+    ("19th Jan", date(2027, 1, 19)), ("Jan 19", date(2027, 1, 19)),
+    ("19th of January", date(2027, 1, 19)), ("on the 19th", date(2027, 1, 19)),
+    ("14 Jan, no, 15 Jan", date(2027, 1, 15)), ("for 50 guests", None), ("2 rooms", None),
+])
+def test_parse_date(text, expected):
+    from db.service import _parse_date
+
+    assert _parse_date(text, 2027, 1) == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("book lens and light", "Lens & Light"), ("Lens & Light please", "Lens & Light"),
+    ("Banjara Grand Hall", "Banjara Grand Hall"), ("banjara hall", "Banjara Hall"),
+    ("just lens", "Lens & Light"), ("banjara", None),  # two Banjara halls: ambiguous
+    ("Banjara Hall, no wait, Lotus Lawn", "Lotus Lawn"),
+])
+def test_find_resource(text, expected):
+    from db.service import _find_resource
+
+    names = ["Banjara Hall", "Banjara Grand Hall", "Lotus Lawn", "Lens & Light"]
+    assert _find_resource(names, text) == expected

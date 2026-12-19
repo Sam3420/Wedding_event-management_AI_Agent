@@ -180,14 +180,55 @@ def create_booking_request(wedding_id: int, resource: str, date: Date, slot: str
         raise err
 
 
-def _parse_date(text: str, year: int) -> Date | None:
-    m = re.search(r"\b(\d{1,2})\s*([A-Za-z]{3})[a-z]*\b", text)
-    if not m:
+_MONTH = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+_DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
+_DATE_PATTERNS = [  # (regex, index of day group, index of month group)
+    (re.compile(rf"\b{_DAY}\s*(?:of\s+)?{_MONTH}\b", re.I), 1, 2),   # 19 Jan, 19th of January
+    (re.compile(rf"\b{_MONTH}\s+{_DAY}\b", re.I), 2, 1),             # Jan 19, January 19th
+    (re.compile(r"\b(\d{1,2})(st|nd|rd|th)\b", re.I), 1, None),       # 19th: the wedding's month
+]
+
+
+def _parse_date(text: str, year: int, month: int | None = None) -> Date | None:
+    """The last date mentioned, so "14 Jan ... actually 15 Jan" gives 15 Jan."""
+    found = []
+    for rx, d, mo in _DATE_PATTERNS:
+        for m in rx.finditer(text):
+            if mo:
+                mon = datetime.strptime(m.group(mo)[:3].title(), "%b").month
+            elif month:
+                mon = month
+            else:
+                continue
+            try:
+                found.append((m.start(), Date(year, mon, int(m.group(d)))))
+            except ValueError:
+                pass
+    if not found:
         return None
-    try:
-        return datetime.strptime(f"{m.group(1)} {m.group(2).title()} {year}", "%d %b %Y").date()
-    except ValueError:
-        return None
+    # a bare "19th" inside "19th Jan" must not shadow the full date
+    full = [f for f in found if f[0] == max(p for p, _ in found)]
+    return full[0][1]
+
+
+def _name_key(text: str) -> str:
+    """'Lens & Light' and 'lens and light' compare equal."""
+    return " " + " ".join(re.sub(r"[^a-z0-9]+", " ", text.lower().replace("&", " and ")).split()) + " "
+
+
+def _find_resource(names: list[str], text: str) -> str | None:
+    """The last resource mentioned: full name, or a first word only one resource has ("lens")."""
+    key = _name_key(text)
+    hits = [(key.rfind(_name_key(n)), len(n), n) for n in names if _name_key(n) in key]
+    if not hits:
+        first = {}
+        for n in names:
+            w = _name_key(n).split()[0]
+            first.setdefault(w, []).append(n)
+        hits = [(key.rfind(f" {w} "), len(ns[0]), ns[0]) for w, ns in first.items()
+                if len(ns) == 1 and len(w) >= 4 and f" {w} " in key]
+    # latest mention wins; at the same spot the longer name ("Banjara Grand Hall") wins
+    return max(hits)[2] if hits else None
 
 
 def handle_booking_message(
@@ -202,14 +243,16 @@ def handle_booking_message(
     with database.session() as s:
         names = [r.name for r in s.exec(select(Resource))]
     low = text.lower()
-    # longest name first so "Banjara Grand Hall" wins over "Banjara Hall"
-    resource = next((n for n in sorted(names, key=len, reverse=True) if n.lower() in low), None)
-    day = _parse_date(text, (wedding.date or Date.today()).year)
-    slot = next((sl for sl in SLOTS if sl in low), None)
+    resource = _find_resource(names, text)
+    wd = wedding.date or Date.today()
+    day = _parse_date(text, wd.year, wd.month)
+    slot = max(((low.rfind(sl), sl) for sl in SLOTS if sl in low), default=(0, None))[1]
     missing = [k for k, v in (("which venue or vendor", resource), ("the date (e.g. 14 Jan)", day),
                               ("morning, afternoon or evening", slot)) if not v]
     if missing:
-        return "To book, please tell me " + ", ".join(missing) + "."
+        have = [x for x in (resource, day and f"{day:%d %b}", slot) if x]
+        so_far = f" So far I have: {', '.join(have)}." if have else ""
+        return "To book, please tell me " + " and ".join(missing) + "." + so_far
     try:
         booking = create_booking_request(
             wedding.id, resource, day, slot, chat_id=chat_id
