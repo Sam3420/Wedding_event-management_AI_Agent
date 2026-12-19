@@ -69,6 +69,33 @@ Every ₹ figure in that text is checked against the numbers code produced; an
 invented one falls back to a template. The proposal stays pending until the
 planner approves it on the dashboard.
 
+### Wishlist reality check
+
+A couple's mood board ("fresh flower mandap, crystal chandeliers, a Goa shoot…")
+is priced from what each item **actually** cost at the planner's past weddings,
+then fitted to their budget with the fewest changes. The Reality check tab shows
+the gap, the proposed changes with evidence, and a client message the planner
+edits and approves.
+
+| Memory | Stored | Used for |
+|---|---|---|
+| What each item actually cost (21 items, 6 past weddings) | `price_observations` for exact numbers; one summary per item in `planner-lessons` | the estimate: median of past final bills, × guests for per-guest items |
+| Cheaper look-alikes that worked ("fairy lights looked very close in photos") | `lookalikes` + `planner-lessons` | the swaps the plan may use, each cited as evidence |
+| The client's must-haves and nice-to-haves, with who said them and when | the wedding's bank, mirrored as `wish_priority` facts | must-haves are never changed; nice-to-haves may be dropped; the rest only swapped |
+| Quotes run ~8% below final bills; keep a 5% reserve | `planner-lessons`, `planner_settings` | why prices come from actuals, and the reserve |
+
+The LLM only splits the message into wishes, picks a price-book item id for each
+from a fixed list (after recalling `planner-lessons`), and writes the planner
+summary and client draft. It never prices anything: every ₹ figure in its text
+must appear in the numbers `db/reality.py` produced, or a template is used.
+A wish with no price-book match is shown as "needs a quote" and left out of the total.
+
+**It gets better with every wedding.** On wrap-up, each wish the wedding bought
+with a recorded final bill (`POST /wishlist-items/{id}/actual`) becomes a new
+`price_observations` row, and the item's updated summary is retained in
+`planner-lessons`. The next couple's estimate uses it. The Insights page shows
+the price book this builds.
+
 ## How it is built
 
 | Folder | What it does |
@@ -77,7 +104,7 @@ planner approves it on the dashboard.
 | `db/` | SQLModel tables, booking service with a DB-level slot lock, fact dedup and change detection, seed data |
 | `conflicts/` | Rule-based conflict checks and priority score (`engine.py`); planner approve/reject actions (`actions.py`) |
 | `api/` | FastAPI layer the dashboard calls |
-| `frontend/` | React dashboard: top 3 priorities, pending approvals, change log, "What the agent knows" with sources |
+| `frontend/` | React dashboard: per-wedding tabs (Overview, Budget, Reality check, Memory) and an Insights price-book page. `npm test` runs the Vitest suite |
 | `shared/` | Contracts between the two halves, and config |
 
 ### Guarantees in the database layer
