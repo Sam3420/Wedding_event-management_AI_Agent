@@ -206,6 +206,7 @@ tr.locked td { background: #FCFAF6; }
 .empty-state p { max-width: 460px; }
 
 /* loading */
+.dim { opacity: 0.5; transition: opacity 0.2s; pointer-events: none; }
 .skeleton-group { display: grid; gap: 12px; padding: var(--s1) 0; }
 .skeleton {
   height: 14px; border-radius: 6px;

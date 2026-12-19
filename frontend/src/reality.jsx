@@ -152,12 +152,16 @@ export function ChangeList({ plan }) {
 
 function ClientMessagePreview({ draft, onSend, sent, busy }) {
   const [text, setText] = useState(draft);
+  const button = useRef(null);
   useEffect(() => setText(draft), [draft]);
+  useEffect(() => {
+    if (sent) celebrate(button.current); // after the re-render, so the petals leave the button where it now is
+  }, [sent]);
   return (
     <div className="message">
       <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} aria-label="Message to the client" />
       <div className="actions">
-        <button disabled={busy || !text.trim()} onClick={(e) => onSend(text, e.currentTarget)}>Approve &amp; send</button>
+        <button ref={button} disabled={busy || !text.trim()} onClick={() => onSend(text)}>Approve &amp; send</button>
         {sent && <Status kind="under">Sent to the couple on Telegram</Status>}
         <span className="label">Nothing reaches the couple until you approve.</span>
       </div>
@@ -304,7 +308,7 @@ export function RealityCheck({ weddingId, inviteLink }) {
           )}
 
           <h3>Proposed changes</h3>
-          {busy && c ? <Skeleton lines={3} /> : <ChangeList plan={c.plan} />}
+          <div className={busy ? "dim" : ""} aria-busy={busy}><ChangeList plan={c.plan} /></div>
 
           <h3>Every wish</h3>
           <WishTable lines={c.lines} busy={busy}
@@ -317,11 +321,10 @@ export function RealityCheck({ weddingId, inviteLink }) {
                 draft={c.client_draft}
                 sent={sent}
                 busy={busy}
-                onSend={async (client_message, button) => {
+                onSend={async (client_message) => {
+                  setSent(false);
                   // approve returns the bare numbers; refetch to keep the agent's texts
-                  const ok = await run(post(`${path}/approve`, { approved_by: "planner", client_message }).then(() => get(path)));
-                  setSent(ok);
-                  if (ok) celebrate(button);
+                  setSent(await run(post(`${path}/approve`, { approved_by: "planner", client_message }).then(() => get(path))));
                 }}
               />
             </>
