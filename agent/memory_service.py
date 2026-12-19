@@ -135,10 +135,11 @@ def wrap_up(wedding_id: int):
             query=(
                 "Identify reusable wedding-planning lessons about "
                 "vendor reliability, scheduling, logistics, common "
-                "mistakes and successful solutions. Keep vendor and "
-                "venue business names (e.g. which florist or caterer "
-                "broke a promise), because future weddings may book "
-                "them. Remove the names of family members, guests and "
+                "mistakes and successful solutions. Always name the "
+                "vendor or venue business and its type, e.g. "
+                "'Petal Studio (florist) invoiced lilies despite "
+                "promising hydrangeas', because future weddings may "
+                "book them. Remove the names of family members, guests and "
                 "customers, and all private family information. "
                 "Write each lesson as its own line starting with '- '."
             ),

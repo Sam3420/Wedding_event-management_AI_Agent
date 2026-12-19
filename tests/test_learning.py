@@ -87,3 +87,12 @@ def test_wrap_up_saves_lesson_lines_then_deletes(monkeypatch):
     out = memory_service.wrap_up(1)
     assert out["lessons"] == "- Petal Studio substituted lilies.\n- Book caterers early."
     assert fake.retained == [out["lessons"]] and fake.deleted
+
+
+def test_lesson_about_vendor_type_when_name_is_missing():
+    from db.service import _lessons_about
+
+    lessons = "- A florist invoiced lilies despite promising hydrangeas.\n- Book caterers early."
+    assert _lessons_about("Petal Studio", lessons, "florist") == "- A florist invoiced lilies despite promising hydrangeas."
+    assert _lessons_about("Petal Studio", "- Petal Studio was late.\n- A florist was rude.", "florist") == "- Petal Studio was late."
+    assert _lessons_about("Lens & Light", lessons, "photographer") == ""

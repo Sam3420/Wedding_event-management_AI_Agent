@@ -231,12 +231,19 @@ def _find_resource(names: list[str], text: str) -> str | None:
     return max(hits)[2] if hits else None
 
 
-def _lessons_about(resource: str, lessons: str) -> str:
-    """Only the lesson lines that name this resource: an unrelated lesson is noise."""
+def _lessons_about(resource: str, lessons: str, rtype: str | None = None) -> str:
+    """Lesson lines that name this resource; failing that, ones about its type ("florist").
+
+    An unrelated lesson is noise, so anything else is dropped.
+    """
+    lines = [l for l in lessons.splitlines() if l.strip()]
     full = _name_key(resource)
     first = full.split()[0]
-    return "\n".join(line for line in lessons.splitlines()
-                     if full in _name_key(line) or (len(first) >= 4 and f" {first} " in _name_key(line)))
+    named = [l for l in lines
+             if full in _name_key(l) or (len(first) >= 4 and f" {first} " in _name_key(l))]
+    if named or not rtype:
+        return "\n".join(named)
+    return "\n".join(l for l in lines if f" {rtype.lower()} " in _name_key(l))
 
 
 def mentions_booking_detail(chat_id: int, text: str) -> bool:
@@ -277,7 +284,9 @@ def handle_booking_message(
             wedding.id, resource, day, slot, chat_id=chat_id
         )
 
-        relevant = _lessons_about(resource, lesson_warning or "")
+        with database.session() as s2:
+            rtype = s2.exec(select(Resource.type).where(Resource.name == resource)).first()
+        relevant = _lessons_about(resource, lesson_warning or "", rtype)
         if relevant:
             save_booking_lesson_warning(
                 booking.id, wedding.id, relevant
