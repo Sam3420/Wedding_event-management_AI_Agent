@@ -6,7 +6,7 @@ Families and vendors message the bot. The agent remembers who said what, and whe
 
 > **The database guarantees correctness. Hindsight memory is what lets the agent see the argument coming.**
 
-**Watch the demo:** [![Wedding planner memory agent demo](https://img.youtube.com/vi/uemJiv8C3oY/maxresdefault.jpg)](https://youtu.be/uemJiv8C3oY) (YouTube)
+
 
 **Read the full write-up:** [Detecting family arguments with Hindsight before the planner does](https://dev.to/samridhi/detecting-family-arguments-with-hindsight-before-the-planner-does-2dp9) (dev.to)
 
