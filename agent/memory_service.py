@@ -161,11 +161,14 @@ def wrap_up(wedding_id: int):
             or data.get("content")
         )
 
-        if not lesson_text:
+        # A refusal ("I don't have any information") is not a lesson: keep the memory.
+        lines = [l for l in str(lesson_text or "").splitlines() if l.strip().startswith(("- ", "* ", "• "))]
+        if not lines:
             raise ValueError(
-                "Hindsight returned no usable reflection. "
+                "Hindsight returned no usable lessons. "
                 "Private wedding memory has NOT been deleted."
             )
+        lesson_text = "\n".join("- " + l.strip()[2:].strip() for l in lines)
 
         # Create the shared bank if it does not already exist.
         try:

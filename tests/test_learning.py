@@ -50,3 +50,40 @@ def test_lessons_endpoint(client, monkeypatch):
 def test_wrap_up_returns_the_lessons(client, monkeypatch, sharma):
     monkeypatch.setattr(memory_service, "wrap_up", lambda wid: {"lessons": LESSONS})
     assert client.post(f"/weddings/{sharma.id}/wrap-up").json()["lessons"] == LESSONS
+
+
+class FakeClient:
+    def __init__(self, text):
+        self.text, self.deleted, self.retained = text, False, []
+
+    def reflect(self, **kw):
+        return {"text": self.text}
+
+    def create_bank(self, **kw):
+        pass
+
+    def retain(self, **kw):
+        self.retained.append(kw["content"])
+
+    def delete_bank(self, **kw):
+        self.deleted = True
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize("reply", ["I'm sorry, but I don't have any information to provide.", ""])
+def test_wrap_up_keeps_memory_when_reflect_gives_no_lessons(monkeypatch, reply):
+    fake = FakeClient(reply)
+    monkeypatch.setattr(memory_service, "get_client", lambda: fake)
+    with pytest.raises(ValueError):
+        memory_service.wrap_up(1)
+    assert not fake.deleted and fake.retained == []
+
+
+def test_wrap_up_saves_lesson_lines_then_deletes(monkeypatch):
+    fake = FakeClient("Here are the lessons:\n- Petal Studio substituted lilies.\n* Book caterers early.")
+    monkeypatch.setattr(memory_service, "get_client", lambda: fake)
+    out = memory_service.wrap_up(1)
+    assert out["lessons"] == "- Petal Studio substituted lilies.\n- Book caterers early."
+    assert fake.retained == [out["lessons"]] and fake.deleted
