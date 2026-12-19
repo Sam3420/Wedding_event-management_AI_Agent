@@ -78,6 +78,7 @@ def update(state: AgentState) -> dict:
 
 
 def question(state: AgentState) -> dict:
+    fact_service.sync_pending_memories(state["wedding_id"])  # seeded or earlier facts not yet in Hindsight
     return {"reply": answers.answer_question(state["wedding_id"], state["text"])}
 
 

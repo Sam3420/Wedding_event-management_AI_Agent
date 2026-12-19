@@ -12,38 +12,8 @@ from db.models import MemoryOutbox
 logger = logging.getLogger(__name__)
 
 
-def process_message(
-    wedding_id: int,
-    wedding_name: str,
-    text: str,
-    source: str,
-) -> list[dict]:
-
-    facts = extract_facts(text, wedding_name)
-    results = []
-
-    for fact in facts:
-        try:
-            result = service.record_fact(
-                wedding_id=wedding_id,
-                entity=fact["entity"],
-                attribute=fact["attribute"],
-                value=fact["value"],
-                source=source,
-            )
-
-            results.append({
-                **fact,
-                "status": result.status,
-                "fact_id": result.fact_id,
-                "previous_value": result.previous_value,
-                "message": result.message,
-                "memory_status": "skipped",
-            })
-
-        except Exception:
-            logger.exception("Could not process extracted fact")
-
+def sync_pending_memories(wedding_id: int) -> None:
+    """Push this wedding's unsynced facts to Hindsight. Never raises: failures stay pending."""
     # Load every pending memory for this wedding, including previous failures.
     with database.session() as s:
         pending = s.exec(
@@ -107,6 +77,41 @@ def process_message(
                     s.commit()
             except Exception:
                 logger.exception("Could not update memory outbox retry metadata")
+
+
+def process_message(
+    wedding_id: int,
+    wedding_name: str,
+    text: str,
+    source: str,
+) -> list[dict]:
+
+    facts = extract_facts(text, wedding_name)
+    results = []
+
+    for fact in facts:
+        try:
+            result = service.record_fact(
+                wedding_id=wedding_id,
+                entity=fact["entity"],
+                attribute=fact["attribute"],
+                value=fact["value"],
+                source=source,
+            )
+
+            results.append({
+                **fact,
+                "status": result.status,
+                "fact_id": result.fact_id,
+                "previous_value": result.previous_value,
+                "message": result.message,
+                "memory_status": "skipped",
+            })
+
+        except Exception:
+            logger.exception("Could not process extracted fact")
+
+    sync_pending_memories(wedding_id)
 
     # Report the sync status for each fact processed in this message.
     with database.session() as s:

@@ -116,3 +116,32 @@ def test_failures_never_go_silent(monkeypatch, state):
 
     monkeypatch.setattr(graph, "classify_message", boom)  # classifier down: generic help reply
     assert "I can help with" in graph.run_agent(state)
+
+
+def test_question_syncs_pending_memories_first(monkeypatch, state):
+    from agent import fact_service
+    from db.models import MemoryOutbox
+
+    route(monkeypatch, "question")
+    stored = []
+    monkeypatch.setattr(fact_service, "remember", lambda **kw: stored.append(kw["text"]))
+    monkeypatch.setattr(answers, "answer_question", lambda wid, q: f"answered after {len(stored)} sync")
+    service.record_fact(state["wedding_id"], "Petal Studio", "promise", "Hydrangeas, no lilies", "voice note")
+    assert graph.run_agent(state) == "answered after 1 sync"
+    assert "Hydrangeas, no lilies" in stored[0]
+    with service.database.session() as s:
+        assert {o.status for o in s.exec(service.select(MemoryOutbox))} == {"synced"}
+
+
+def test_question_answers_even_if_sync_fails(monkeypatch, state):
+    from agent import fact_service
+
+    route(monkeypatch, "question")
+
+    def down(**kw):
+        raise RuntimeError("hindsight down")
+
+    monkeypatch.setattr(fact_service, "remember", down)
+    monkeypatch.setattr(answers, "answer_question", lambda wid, q: "still answered")
+    service.record_fact(state["wedding_id"], "bride", "constraint", "No lilies", "chat")
+    assert graph.run_agent(state) == "still answered"

@@ -75,6 +75,12 @@ def seed() -> None:
     print(f"Reddy wedding  invite: {reddy_link}")
     print(f"Sharma wedding invite: {sharma_link}")
 
+    # best effort: if Hindsight is down, facts stay pending and sync on the next message
+    from agent.fact_service import sync_pending_memories  # lazy: needs hindsight-client
+
+    for w in (reddy, sharma):
+        sync_pending_memories(w.id)
+
 
 if __name__ == "__main__":
     database.init_db()
