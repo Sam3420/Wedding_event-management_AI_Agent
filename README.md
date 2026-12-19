@@ -2,12 +2,36 @@
 
 A Telegram-first memory agent for Indian wedding planners. Customers talk to the bot. The agent stores promises, constraints and changes in Hindsight, bookings and facts in SQLite, and flags conflicts. The planner approves every fix on the dashboard.
 
-## Run it (Docker, one command)
+It tackles the three things that derail a wedding: **conflicting instructions** from different family members, **competing priorities** for the same money, and a **budget** built on optimism.
+
+![Architecture](docs/article/architecture.png)
+
+## Screenshots
+
+**Planner dashboard:** top priorities, pending approvals, drafts and reminders.
+![Planner dashboard](docs/article/dashboard-overview.png)
+
+**What the agent knows:** every remembered fact, with who said it and when.
+![Memory panel](docs/article/memory-panel.png)
+
+**Wishlist reality check:** the budget gap, a plan that fits, locked must-haves and the evidence for each change.
+![Reality check](docs/article/reality-check.png)
+
+**Hindsight memory UI:** the shared lessons learned from past weddings.
+![Hindsight lessons](docs/article/hindsight-lessons.png)
+
+## Getting started (Docker)
+
+**You need:** Docker Desktop running, a Telegram bot token from [@BotFather](https://t.me/BotFather), and a [Groq](https://console.groq.com) API key.
 
 ```bash
+git clone https://github.com/Sam3420/Wedding_event-management_AI_Agent.git
+cd Wedding_event-management_AI_Agent
 cp .env.example .env        # fill in TELEGRAM_BOT_TOKEN, BOT_USERNAME, GROQ_API_KEY
 docker compose up --build
 ```
+
+Optional `.env` keys: `PLANNER_CHAT_ID` (your Telegram ID, for reminders to the planner), `AGENT_MODEL` and `FAST_MODEL` (Groq models to use).
 
 | Service | URL |
 |---|---|
@@ -15,17 +39,28 @@ docker compose up --build
 | Planner API (FastAPI docs) | http://localhost:8000/docs |
 | Hindsight API / memory UI | http://localhost:8888 / http://localhost:9999 |
 
-On first start the API loads the demo data: the Reddy and Sharma weddings. Their invite links are printed in the `api` logs.
+On first start the API loads the demo data: the Reddy, Sharma and Iyer weddings.
+
+**Join as a family:** copy an invite link from the dashboard ("invite link" in a wedding's header) or from `docker compose logs api`. Open it on your phone, tap **Start**, then message the bot, for example `We are now 280 guests` or `What did the florist promise?`.
+
+```bash
+docker compose exec api python -m db.seed   # reset the demo data (prints new invite links)
+docker compose down                         # stop
+docker compose down -v                      # stop and delete all data
+```
 
 ## Run it locally (without Docker)
 
 ```bash
+docker compose up -d hindsight         # Hindsight still runs in Docker
+# in .env: HINDSIGHT_API_URL=http://localhost:8888
 pip install -r requirements.txt
 python -m db.seed                      # resets wedding.db and prints invite links
 uvicorn api.main:app --port 8000       # planner API
 cd frontend && npm install && npm run dev   # dashboard on :5173
 python -m bot.telegram_bot             # Telegram bot
-pytest                                 # tests
+pytest                                 # backend tests
+cd frontend && npm test                # dashboard tests
 ```
 
 ## How Hindsight memory is used
@@ -117,3 +152,5 @@ the price book this builds.
 ## Tests
 
 `pytest` runs `tests/` only: slot clashes, duplicate facts, change detection with capacity and catering conflicts, isolation between weddings, drafts, reminders, wrap-up, and the LangGraph agent routing. Groq, Hindsight and Telegram are faked, so no keys are needed.
+
+`cd frontend && npm test` runs the dashboard tests (Vitest).
