@@ -229,3 +229,45 @@ def test_wrap_up_adds_a_price_observation_and_retains_a_summary(iyer, monkeypatc
     assert retained == ["DJ + dhol for Sangeet actually cost Rs 70,000 to Rs 90,000 across 4 past weddings "
                         "(median Rs 77,500)."]
     assert reality_agent.learn_prices(iyer) == []  # once per wedding
+
+
+def test_two_wishes_on_one_item_are_priced_once(empty_iyer, monkeypatch):
+    """Live Groq split "candid photos plus a cinematic film" in two; both match one item."""
+    monkeypatch.setattr(reality_agent, "parse_wishlist", lambda text: [
+        {"wish": "Candid photos", "tag": "want"}, {"wish": "Cinematic film", "tag": "must"},
+        {"wish": "Drone shots", "tag": "nice"}])
+    monkeypatch.setattr(reality_agent, "match_items", lambda wishes: ["candid_photo_film", "candid_photo_film", "drone"])
+    rows = reality_agent.intake(empty_iyer, "mood board")
+    assert [(r["wish"], r["item_id"], r["tag"]) for r in rows] == [
+        ("Candid photos + Cinematic film", "candid_photo_film", "must"), ("Drone shots", "drone", "nice")]
+    reality_agent.intake(empty_iyer, "Candid photography and film", tag="want")  # same item, new wording
+    assert len(reality.reality_check(empty_iyer)["lines"]) == 2
+
+
+def test_money_check_compares_figures_not_punctuation():
+    src = '{"saving": "₹2,00,000", "evidence": "cost Rs 80,000 instead", "short": "₹29.8L"}'
+    assert reality_agent.money_ok("Drop Goa (saving ₹2,00,000, shoot Rs 80,000), about ₹29.8L.", src)
+    assert reality_agent.money_ok("A local shoot is ₹80,000.", src)
+    assert not reality_agent.money_ok("Saving ₹4,15,000 total.", src)  # a sum the model made up
+    src2 = '{"gap": "₹6,07,500", "target": "₹23,75,000"}'
+    assert reality_agent.money_ok("₹6.07\u202fL over the spendable ₹23.75L (₹6.1L)", src2)  # rounding, live Groq
+    assert not reality_agent.money_ok("over by ₹6.2L", src2)
+    assert not reality_agent.money_ok("saved ₹4.15L", src2)
+
+
+def test_a_wish_the_planner_tags_is_credited_to_the_planner(empty_iyer):
+    reality_agent.intake(empty_iyer, "Guest transfers", tag="must")
+    assert [t["who"] for t in reality.wish_tags_memory(empty_iyer)] == ["the planner"]
+
+
+def test_a_groq_error_is_not_cached(iyer, monkeypatch):
+    monkeypatch.setattr(reality_agent, "GROQ_API_KEY", "k")
+
+    class Down:
+        def __init__(self, api_key):
+            raise RuntimeError("429 rate limited")
+    monkeypatch.setattr(reality_agent, "Groq", Down)
+    first = reality_agent.reality_check(iyer)
+    assert (first["summary"], first["client_draft"]) == reality_agent.templates(reality.reality_check(iyer))
+    monkeypatch.setattr(reality_agent, "Groq", fake_groq({"summary": "s", "client_draft": "c"}, []))
+    assert reality_agent.reality_check(iyer)["summary"] == "s"

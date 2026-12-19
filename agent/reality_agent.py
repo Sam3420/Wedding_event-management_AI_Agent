@@ -26,6 +26,8 @@ log = logging.getLogger(__name__)
 PARSE_PROMPT = """Split a wedding client's mood-board message into separate wishes.
 Return JSON {"wishes": [{"wish": "...", "tag": "must|want|nice"}]}.
 - One wish per thing they want, in their words, short (e.g. "Floral entrance tunnel").
+- Keep a package joined by "plus" / "with" / "and" inside one item as one wish
+  (e.g. "Candid photos plus a cinematic film", "Designer invites with return gifts").
 - tag "must" only if they said it is a must-have / non-negotiable; "nice" only if they said
   nice-to-have / optional / if possible; otherwise "want".
 - No prices, no extra wishes they did not ask for."""
@@ -44,7 +46,8 @@ client_draft: for the client, at most 120 words, warm and plain, starts with the
 What the full wishlist would realistically cost, the version that fits and its total (with the
 reserve), what changed and why in plain words, and that they can add something back or raise
 the budget. Never name vendors or other clients.
-Copy money amounts exactly as written in the JSON. Never compute, round or invent an amount."""
+Copy money amounts exactly as written in the JSON. Never compute, round, add up or invent an
+amount: to mention a total saving use total_saving; in client_draft prefer the *_short figures."""
 
 MONEY = re.compile(r"(?:₹|\bRs\.?|\bINR)\s*\d[\d,]*(?:\.\d+)?\s*(?:L\b|lakhs?\b|crores?\b|cr\b)?", re.IGNORECASE)
 WORD = re.compile(r"[a-z0-9]+")
@@ -119,6 +122,26 @@ def _speaker(wedding_id: int, chat_id: int | None, from_user_id: int | None) -> 
         return c.name if c and c.name else "the client"
 
 
+RANK = {"must": 0, "want": 1, "nice": 2}
+
+
+def _merge_same_item(wishes: list[dict], ids: list) -> tuple[list[dict], list]:
+    """Two wishes on one price-book item ("Candid photos", "Cinematic film") become one row:
+    the wording is joined and the strongest tag wins, so the item is priced once."""
+    out, out_ids, at = [], [], {}
+    for w, item_id in zip(wishes, ids):
+        if item_id and item_id in at:
+            first = out[at[item_id]]
+            first["wish"] = f"{first['wish']} + {w['wish']}"
+            first["tag"] = min(first["tag"], w["tag"], key=RANK.get)
+            continue
+        if item_id:
+            at[item_id] = len(out)
+        out.append(dict(w))
+        out_ids.append(item_id)
+    return out, out_ids
+
+
 def intake(wedding_id: int, text: str, chat_id: int | None = None, from_user_id: int | None = None,
            tag: str | None = None) -> list[dict]:
     """Store the wishes as wishlist rows and remember the must/nice tags with who said them.
@@ -126,13 +149,18 @@ def intake(wedding_id: int, text: str, chat_id: int | None = None, from_user_id:
     tag given: the text is one wish the planner adds by hand (no parsing call).
     """
     wishes = [{"wish": text.strip(), "tag": tag}] if tag else parse_wishlist(text)
-    ids = match_items([w["wish"] for w in wishes])
+    wishes, ids = _merge_same_item(wishes, match_items([w["wish"] for w in wishes]))
     who = _speaker(wedding_id, chat_id, from_user_id)
+    if tag and not (chat_id or from_user_id):
+        who = "the planner"
     source = f"{who}, {'planner form' if tag else 'Telegram'}, {date.today():%Y-%m-%d}"
     with database.session() as s:
-        have = {w.wish.lower() for w in s.exec(select(WishlistItem).where(WishlistItem.wedding_id == wedding_id))}
+        existing = s.exec(select(WishlistItem).where(WishlistItem.wedding_id == wedding_id)).all()
+        have = {w.wish.lower() for w in existing}
+        have_items = {w.item_id for w in existing if w.item_id}
         for w, item_id in zip(wishes, ids):
-            if w["wish"].lower() not in have:
+            # an item already on the list is never priced twice, however it was worded
+            if w["wish"].lower() not in have and (item_id is None or item_id not in have_items):
                 s.add(WishlistItem(wedding_id=wedding_id, wish=w["wish"], item_id=item_id, tag=w["tag"],
                                    status="wished" if item_id else "needs_quote"))
         s.commit()
@@ -182,21 +210,34 @@ def _facts(check: dict) -> dict:
     }
 
 
+def _rupees(token: str) -> tuple[float, float]:
+    """A money token as (rupees, rounding tolerance): "₹6.07 L" -> (607000, 500), "Rs 80,000," -> (80000, 0)."""
+    t = re.sub(r"\s+", "", token.lower())
+    num = re.search(r"\d[\d,]*(?:\.\d+)?", t).group().replace(",", "").rstrip(".")
+    scale = 1e7 if re.search(r"(?:crores?|cr)$", t) else 1e5 if re.search(r"(?:lakhs?|l)$", t) else 1
+    decimals = len(num.split(".")[1]) if "." in num else 0
+    return float(num) * scale, (0.5 * 10 ** -decimals * scale if scale > 1 else 0)
+
+
 def money_ok(text: str, source_text: str) -> bool:
-    """Every money figure in text must appear in source_text (the facts the LLM was given)."""
-    norm = lambda m: re.sub(r"\s+|\.$", "", m.lower()).replace("rs.", "rs")  # noqa: E731
-    allowed = {norm(m) for m in MONEY.findall(source_text)}
-    return all(norm(m) in allowed for m in MONEY.findall(text))
+    """Every money figure in text must be one in source_text (the facts the LLM was given).
+    A lakh/crore figure may round one of them to the decimals it shows; nothing else may differ."""
+    allowed = [_rupees(m)[0] for m in MONEY.findall(source_text)]
+    for m in MONEY.findall(text):
+        value, tol = _rupees(m)
+        if not any(abs(value - a) <= tol + 1e-6 for a in allowed):
+            return False
+    return True
 
 
 def templates(check: dict) -> tuple[str, str]:
     """Both texts without the LLM, for when Groq is down or invents an amount."""
     p, f = check["plan"], _facts(check)
-    musts = ", ".join(line["wish"].lower() for line in check["lines"] if line["tag"] == "must") or "your must-haves"
+    musts = ", ".join(line["wish"] for line in check["lines"] if line["tag"] == "must") or "your must-haves"
     who = "; ".join(f"{t['wish']} ({t['who']}, {t['date']})" for t in check["protected"])
     changes = "; ".join(
         f"{c['wish']}: {'swap to ' + c['to_name'] if c['action'] == 'swap' else 'drop'}, saves {inr(c['saving'])}"
-        + (f" ({c['evidence']})" if c["evidence"] else "") for c in p["changes"])
+        for c in p["changes"])
     if check["gap"] > 0:
         summary = (f"The wishlist would cost about {f['full_wishlist_expected']} ({f['full_wishlist_range']}) "
                    f"against a spendable {f['spendable_target']} after a {check['reserve_pct']}% reserve: "
@@ -205,7 +246,7 @@ def templates(check: dict) -> tuple[str, str]:
                    f"Plan: {f['plan_total']} + reserve {inr(check['reserve'])} = {f['plan_total_with_reserve']}.")
     else:
         summary = f"The wishlist fits: about {f['full_wishlist_expected']} against a spendable {f['spendable_target']}."
-    what = "; ".join(f"{c['wish'].lower()} {'becomes ' + c['to_name'].lower() if c['action'] == 'swap' else 'is left out'}"
+    what = "; ".join(f"{c['wish']} {'becomes ' + c['to_name'] if c['action'] == 'swap' else 'is left out'}"
                      for c in p["changes"])
     client = (f"Hi {f['client_first_name']}! Based on recent weddings, your full wishlist would cost about "
               f"{f['full_wishlist_expected']}. Here's a version at {f['plan_total_with_reserve']} that keeps your "
@@ -236,6 +277,7 @@ def texts(check: dict) -> tuple[str, str]:
             log.warning("Reality texts rejected (invented amount or too long); using templates")
     except Exception:
         log.warning("Reality texts failed; using templates", exc_info=True)
+        return summary, client  # Groq down or rate-limited: not cached, so the next load retries
     with database.session() as s:
         s.merge(RealityText(wedding_id=check["wedding_id"], plan_key=key, summary=summary, client_draft=client))
         s.commit()
