@@ -24,7 +24,8 @@ test("must-have rows are locked; wants can be swapped but not dropped", () => {
   );
   const must = screen.getByRole("group", { name: "Choice for Fresh flower mandap" });
   within(must).getAllByRole("button").forEach((b) => expect(b.disabled).toBe(true));
-  expect(screen.getByText(/must-have/).textContent).toContain("🔒");
+  expect(screen.getByRole("img", { name: "locked" })).toBeTruthy(); // lock icon only on the must-have row
+  expect(screen.getAllByRole("img", { name: "locked" })).toHaveLength(1);
 
   const want = screen.getByRole("group", { name: "Choice for Live band for the sangeet" });
   expect(within(want).getByRole("button", { name: "Drop" }).disabled).toBe(true);

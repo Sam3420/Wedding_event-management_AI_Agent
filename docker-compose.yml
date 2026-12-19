@@ -49,6 +49,7 @@ services:
     command: sh -c "npm install && npm run dev -- --host"
     environment:
       VITE_API_URL: http://localhost:8000
+      CHOKIDAR_USEPOLLING: "true"  # Windows bind mounts don't send file events; poll so edits show up
     ports: ["5173:5173"]
     volumes: ["./frontend:/app", "/app/node_modules"]
     depends_on: [api]

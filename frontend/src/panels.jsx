@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Chip } from "./ui.jsx";
 
 const when = (ts) => (ts ? new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "");
 
@@ -6,7 +7,7 @@ function Panel({ title, empty, items, children }) {
   return (
     <section className="panel">
       <h2>{title}</h2>
-      {items.length ? children : <p className="muted">{empty}</p>}
+      {items.length ? children : <p className="empty">{empty}</p>}
     </section>
   );
 }
@@ -16,10 +17,10 @@ function ConflictCard({ c, rank, act }) {
   return (
     <li className="card">
       <div className="card-head">
-        <span className="rank">#{rank}</span>
-        <span className="tag">{c.type.replace("_", " ")}</span>
-        {c.origin === "memory" && <span className="tag memory" title="Found by comparing a message with what the agent remembers">found from memory</span>}
-        <span className="muted">score {c.score}</span>
+        <span className="rank">{rank}</span>
+        <span className="pill">{c.type.replaceAll("_", " ")}</span>
+        {c.origin === "memory" && <Chip title="Found by comparing a message with what the agent remembers">found from memory</Chip>}
+        <span className="label push">priority {c.score}</span>
       </div>
       <p>{c.details}</p>
       <fieldset>
@@ -31,15 +32,17 @@ function ConflictCard({ c, rank, act }) {
           </label>
         ))}
       </fieldset>
-      <button onClick={() => act(`/conflicts/${c.id}/approve`, { option_idx: choice })}>Approve</button>
-      <button className="secondary" onClick={() => act(`/conflicts/${c.id}/reject`)}>Reject</button>
+      <div className="actions">
+        <button onClick={() => act(`/conflicts/${c.id}/approve`, { option_idx: choice })}>Approve</button>
+        <button className="secondary" onClick={() => act(`/conflicts/${c.id}/reject`)}>Reject</button>
+      </div>
     </li>
   );
 }
 
 export function Priorities({ items, act }) {
   return (
-    <Panel title="Top priorities" empty="No open conflicts." items={items}>
+    <Panel title="Top priorities" empty="Nothing needs you right now. Conflicts the agent finds will show up here, most urgent first." items={items}>
       <ol className="list">
         {items.map((c, i) => <ConflictCard key={c.id} c={c} rank={i + 1} act={act} />)}
       </ol>
@@ -49,23 +52,27 @@ export function Priorities({ items, act }) {
 
 export function PendingBookings({ items, act }) {
   return (
-    <Panel title="Pending approvals" empty="No pending booking requests." items={items}>
+    <Panel title="Pending approvals" empty="No booking requests waiting. Families can book on Telegram, e.g. “Book Lotus Lawn on 14 Jan evening”." items={items}>
       <ul className="list">
         {items.map((b) => (
           <li key={b.id} className="card">
             <p>
-              <strong>{b.resource}</strong> ({b.resource_type}) · {b.date} {b.slot}
-              {b.quantity ? ` · ${b.quantity}` : ""}
+              <strong>{b.resource}</strong> <span className="muted">{b.resource_type}</span>
+              <br />
+              {b.date} · {b.slot}{b.quantity ? ` · ${b.quantity}` : ""}
             </p>
 
             {b.lesson_warning && (
-              <p className="lesson-warning">
-                <strong>Past planning lesson:</strong> {b.lesson_warning}
-              </p>
+              <div className="callout">
+                <Chip title="Recalled from the shared lessons of past weddings">lesson from a past wedding</Chip>
+                <p className="explanation">{b.lesson_warning}</p>
+              </div>
             )}
 
-            <button onClick={() => act(`/bookings/${b.id}/approve`)}>Approve</button>
-            <button className="secondary" onClick={() => act(`/bookings/${b.id}/reject`)}>Reject</button>
+            <div className="actions">
+              <button onClick={() => act(`/bookings/${b.id}/approve`)}>Approve</button>
+              <button className="secondary" onClick={() => act(`/bookings/${b.id}/reject`)}>Reject</button>
+            </div>
           </li>
         ))}
       </ul>
@@ -74,12 +81,12 @@ export function PendingBookings({ items, act }) {
 }
 export function ChangeLog({ items }) {
   return (
-    <Panel title="Change log" empty="No changes yet." items={items}>
+    <Panel title="Change log" empty="No changes yet. When a family updates something (“we're now 280 guests”), the old and new values land here." items={items}>
       <ul className="list">
         {items.map((c, i) => (
           <li key={i}>
             <strong>{c.entity} · {c.attribute}</strong>: <s>{c.old}</s> → {c.new}
-            <div className="muted">{c.source} · {when(c.changed_at)} (was: {c.old_source})</div>
+            <div><Chip title={`Earlier value from ${c.old_source}`}>{c.source}, {when(c.changed_at)}</Chip></div>
           </li>
         ))}
       </ul>
@@ -89,12 +96,12 @@ export function ChangeLog({ items }) {
 
 export function Knowledge({ items }) {
   return (
-    <Panel title="What the agent knows" empty="No facts stored yet." items={items}>
+    <Panel title="What the agent knows" empty="Nothing remembered yet. Facts from chats and vendor messages appear here with their source." items={items}>
       <ul className="list">
         {items.map((f) => (
           <li key={f.id}>
             <strong>{f.entity} · {f.attribute}</strong>: {f.value}
-            <div className="muted">{f.source} · {when(f.created_at)}</div>
+            <div><Chip>{f.source}, {when(f.created_at)}</Chip></div>
           </li>
         ))}
       </ul>
@@ -108,7 +115,7 @@ function DraftCard({ d, act }) {
   return (
     <li className="card">
       <div className="card-head">
-        <span className="tag">{d.recipient_type}</span>
+        <span className="pill">{d.recipient_type}</span>
         <span className="muted">to {to} · {when(d.created_at)}</span>
       </div>
       {d.request && <p className="muted">Asked: {d.request}</p>}
@@ -116,10 +123,12 @@ function DraftCard({ d, act }) {
         Message
         <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
-      <button onClick={() => act(`/drafts/${d.id}/approve`, { text })}>
-        {d.recipient_type === "vendor" ? "Approve" : "Approve & send"}
-      </button>
-      <button className="secondary" onClick={() => act(`/drafts/${d.id}/reject`)}>Reject</button>
+      <div className="actions">
+        <button onClick={() => act(`/drafts/${d.id}/approve`, { text })}>
+          {d.recipient_type === "vendor" ? "Approve" : "Approve & send"}
+        </button>
+        <button className="secondary" onClick={() => act(`/drafts/${d.id}/reject`)}>Reject</button>
+      </div>
     </li>
   );
 }
@@ -131,6 +140,7 @@ export function Drafts({ items, act, weddingId }) {
     <section className="panel">
       <h2>Drafts awaiting approval</h2>
       <form
+        className="stack-form"
         onSubmit={(e) => {
           e.preventDefault();
           act(`/weddings/${weddingId}/drafts`, { request, recipient_type: recipient }).then(() => setRequest(""));
@@ -149,7 +159,7 @@ export function Drafts({ items, act, weddingId }) {
       {items.length ? (
         <ul className="list">{items.map((d) => <DraftCard key={d.id} d={d} act={act} />)}</ul>
       ) : (
-        <p className="muted">No drafts waiting.</p>
+        <p className="empty">No drafts waiting. Ask the agent above, and approve before anything is sent.</p>
       )}
     </section>
   );
@@ -165,6 +175,7 @@ export function Reminders({ items, act, weddingId }) {
     <section className="panel">
       <h2>Reminders</h2>
       <form
+        className="stack-form"
         onSubmit={(e) => {
           e.preventDefault();
           // datetime-local is the planner's local time; send it with its offset
@@ -195,7 +206,7 @@ export function Reminders({ items, act, weddingId }) {
           ))}
         </ul>
       ) : (
-        <p className="muted">No reminders.</p>
+        <p className="empty">No reminders yet.</p>
       )}
     </section>
   );
@@ -209,6 +220,7 @@ export function VendorNote({ act, weddingId }) {
       <h2>Log a vendor message</h2>
       <p className="muted">Paste an invoice or vendor message. The agent remembers it and checks it against every earlier promise.</p>
       <form
+        className="stack-form"
         onSubmit={(e) => {
           e.preventDefault();
           act(`/weddings/${weddingId}/notes`, { text, source }).then(() => setText(""));
@@ -233,7 +245,7 @@ export function Lessons({ items }) {
     <Panel title="Lessons from past weddings" empty="Nothing learned yet. Wrap up a wedding to turn its memory into lessons." items={items}>
       <p className="muted">Shared Hindsight memory, written by reflect when a wedding is wrapped up. Names of families are removed.</p>
       <ul className="list">
-        {items.map((l, i) => <li key={i}>{l}</li>)}
+        {items.map((l, i) => <li key={i}><Chip>past wedding</Chip> {l}</li>)}
       </ul>
     </Panel>
   );

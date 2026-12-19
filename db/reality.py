@@ -127,6 +127,7 @@ def reality_check(wedding_id: int) -> dict:
         wishes = s.exec(select(WishlistItem).where(WishlistItem.wedding_id == wedding_id)
                         .order_by(WishlistItem.id)).all()
         items, actuals, looks = _book(s)
+        months = dict(s.exec(select(PriceObservation.past_wedding, PriceObservation.month)).all())
     guests, budget = w.guest_count or 0, int(w.budget or 0)
     pct = int(setting("reserve_pct", "5"))
     reserve = budget * pct // 100
@@ -145,6 +146,9 @@ def reality_check(wedding_id: int) -> dict:
     if changes is None:  # nothing closes the gap: keep only the planner's own overrides
         changes = fit_to_budget(priced, 0, (items, actuals, looks, guests))
     changes = sorted(changes, key=lambda c: -c["saving"])
+    for c in changes:  # "seen at a Dec 2025 wedding" chip on the dashboard
+        lk = looks.get(c["item_id"])
+        c["seen_month"] = months.get(lk.seen_at) if lk else None
     by_item = {c["item_id"]: c for c in changes}
     for line in lines:
         c = by_item.get(line["item_id"])

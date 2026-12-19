@@ -64,6 +64,7 @@ def test_wishlist_does_not_fit_and_the_plan_matches(iyer):
     musts = {line["item_id"] for line in c["lines"] if line["tag"] == "must"}
     assert not musts & {x["item_id"] for x in p["changes"]}
     assert c["quote_gap_pct"] == 8.1
+    assert {x["item_id"]: x["seen_month"] for x in p["changes"]}["crystal_chandeliers"] == "2025-12"  # P3
     assert {t["wish"] for t in c["protected"]} == {"fresh flower mandap", "floral entrance tunnel",
                                                    "candid photos plus a cinematic film"}
 

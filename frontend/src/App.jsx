@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { get, post } from "./api.js";
 import { BudgetCard, BudgetInsights } from "./budget.jsx";
 import { PriceBook, RealityCheck } from "./reality.jsx";
+import { Icon, Skeleton, longDate } from "./ui.jsx";
 import { ChangeLog, Drafts, Knowledge, Lessons, PendingBookings, Priorities, Reminders, VendorNote } from "./panels.jsx";
 
 function CreateWedding({ onCreated }) {
@@ -30,7 +31,7 @@ function CreateWedding({ onCreated }) {
   }
 
   return (
-    <form className="create" onSubmit={submit}>
+    <form className="stack-form create" onSubmit={submit}>
       <h3>New wedding</h3>
       <label>Name<input required value={form.name} onChange={set("name")} /></label>
       <label>Date<input type="date" value={form.date} onChange={set("date")} /></label>
@@ -44,15 +45,23 @@ function CreateWedding({ onCreated }) {
   );
 }
 
+// #/weddings/3/reality or #/insights: bookmarkable pages without a router
+const route = () => {
+  const [, kind, id, tab] = window.location.hash.split("/");
+  return { insights: kind === "insights", id: kind === "weddings" ? Number(id) : null, tab: tab || null };
+};
+
 export default function App() {
+  const start = route();
   const [weddings, setWeddings] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(start.id);
   const [data, setData] = useState({ conflicts: [], bookings: [], facts: [], changes: [], drafts: [], reminders: [], budget: null });
   const [insights, setInsights] = useState(null);
   const [lessons, setLessons] = useState([]);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState("overview");
-  const [insightsView, setInsightsView] = useState(false);
+  const [tab, setTab] = useState(start.tab || "overview");
+  const [insightsView, setInsightsView] = useState(start.insights);
+  const [loaded, setLoaded] = useState(false);
 
   const loadWeddings = useCallback(async (pick) => {
     const ws = await get("/weddings");
@@ -75,6 +84,7 @@ export default function App() {
     ]);
     setWeddings(ws);
     setData({ conflicts, bookings, facts, changes, drafts, reminders, budget });
+    setLoaded(true);
     get("/budget/insights").then(setInsights).catch(() => {});
     get("/lessons").then(setLessons).catch(() => {}); // Hindsight recall: don't hold up the page
   }, [selected]);
@@ -82,6 +92,9 @@ export default function App() {
   useEffect(() => {
     loadWeddings().catch((e) => setError(e.message));
   }, [loadWeddings]);
+  useEffect(() => {
+    window.history.replaceState(null, "", insightsView ? "#/insights" : selected ? `#/weddings/${selected}/${tab}` : "#/");
+  }, [insightsView, selected, tab]);
   useEffect(() => {
     load().catch((e) => setError(e.message));
   }, [load]);
@@ -108,13 +121,23 @@ export default function App() {
   return (
     <div className="layout">
       <aside>
-        <h2>Weddings</h2>
+        <div className="brand">
+          <span className="brand-mark"><Icon name="flower" size={22} /></span>
+          <span>
+            <strong>Wedding Planner</strong>
+            <span className="label">memory agent</span>
+          </span>
+        </div>
+        <h2 className="label">Weddings</h2>
         <ul>
           {weddings.map((w) => (
             <li key={w.id}>
               <button className={w.id === selected && !insightsView ? "active" : ""} onClick={() => pick(w)}>
-                {w.name}
-                <small>{w.date}{w.status !== "active" && ` · ${w.status}`}</small>
+                <span className="wedding-name">{w.name}</span>
+                <span className="label">
+                  {longDate(w.date)}
+                  {w.status !== "active" && <span className={`pill ${w.status}`}>{w.status}</span>}
+                </span>
               </button>
             </li>
           ))}
@@ -132,13 +155,16 @@ export default function App() {
           </div>
         )}
         {!insightsView && wedding && (
-          <header>
+          <header className="page-head">
+            <div>
             <h1>{wedding.name}</h1>
-            <p>
-              {[wedding.date, wedding.venue, `${wedding.guest_count} guests (planned)`].filter(Boolean).join(" · ")} ·{" "}
+            <p className="meta">
+              {[longDate(wedding.date), wedding.venue, `${wedding.guest_count} guests (planned)`].filter(Boolean).join(" · ")} ·{" "}
               <a href={wedding.invite_link}>invite link</a>
             </p>
-            <button onClick={() => act(`/weddings/${selected}/checks`)}>Re-run checks</button>
+            </div>
+            <div className="actions">
+            <button className="secondary" onClick={() => act(`/weddings/${selected}/checks`)}>Re-run checks</button>
             {wedding.status === "completed" ? (
               <span className="tag">completed</span>
             ) : (
@@ -153,6 +179,7 @@ export default function App() {
                 Wrap up wedding
               </button>
             )}
+            </div>
           </header>
         )}
         {error && <p className="err" role="alert">{error}</p>}
@@ -165,8 +192,9 @@ export default function App() {
                 </button>
               ))}
             </nav>
+            {!loaded && <div className="grid"><section className="panel"><Skeleton /></section><section className="panel"><Skeleton /></section></div>}
             <div className="grid">
-              {tab === "overview" && (
+              {loaded && tab === "overview" && (
                 <>
                   <Priorities items={data.conflicts} act={act} />
                   <PendingBookings items={data.bookings} act={act} />
@@ -176,9 +204,9 @@ export default function App() {
                   <VendorNote act={act} weddingId={selected} />
                 </>
               )}
-              {tab === "budget" && <BudgetCard b={data.budget} act={act} weddingId={selected} />}
-              {tab === "reality" && <RealityCheck weddingId={selected} />}
-              {tab === "memory" && (
+              {loaded && tab === "budget" && <BudgetCard b={data.budget} act={act} weddingId={selected} />}
+              {tab === "reality" && <RealityCheck weddingId={selected} inviteLink={wedding.invite_link} />}
+              {loaded && tab === "memory" && (
                 <>
                   <Knowledge items={data.facts} />
                   <Lessons items={lessons} />
