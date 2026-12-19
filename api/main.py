@@ -165,10 +165,43 @@ def wrap_up(wedding_id: int):
     if w["status"] == "completed":
         raise HTTPException(409, "This wedding is already wrapped up")
     try:
-        wrap_memory(wedding_id)
+        out = wrap_memory(wedding_id) or {}
     except Exception as e:  # A's wrap_up deletes nothing unless lessons were saved first
         raise HTTPException(502, f"Wrap-up failed, nothing deleted: {e}") from None
-    return service.complete_wedding(wedding_id)
+    return service.complete_wedding(wedding_id) | {"lessons": out.get("lessons")}
+
+
+class Note(BaseModel):
+    text: str
+    source: str = "planner note"
+
+
+@app.post("/weddings/{wedding_id}/notes")
+def add_note(wedding_id: int, note: Note):
+    """A vendor message or invoice the planner forwards: remember it, then check it against memory."""
+    from agent import fact_service, memory_check  # lazy: needs Groq and Hindsight
+
+    w = next((w for w in service.list_weddings() if w["id"] == wedding_id), None)
+    if not w:
+        raise HTTPException(404, f"Wedding {wedding_id} not found")
+    if not note.text.strip():
+        raise HTTPException(422, "Note is empty")
+    source = f"{note.source.strip() or 'planner note'}, {Date.today():%Y-%m-%d}"
+    facts = fact_service.process_message(wedding_id, w["name"], note.text, source)
+    return {"facts": facts, "conflicts": memory_check.review(wedding_id, note.text, source)}
+
+
+@app.get("/lessons")
+def lessons():
+    """What the agent learned from wrapped-up weddings (Hindsight shared bank)."""
+    from agent.answers import memory_text
+    from agent.memory_service import recall_lessons
+
+    try:
+        text = memory_text(recall_lessons("vendor reliability, scheduling and planning lessons"))
+    except Exception:
+        return []  # no wedding wrapped up yet, or Hindsight is down
+    return [line.lstrip("- ").strip() for line in text.splitlines() if line.strip()]
 
 
 @app.get("/weddings/{wedding_id}/drafts")

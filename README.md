@@ -28,6 +28,27 @@ python -m bot.telegram_bot             # Telegram bot
 pytest                                 # tests
 ```
 
+## How Hindsight memory is used
+
+> The database guarantees correctness; Hindsight memory is what makes the agent smart.
+
+Each wedding gets its own private memory bank (`wedding-<id>`), and completed weddings feed one shared bank of lessons (`shared-lessons`). All three Hindsight operations are used:
+
+| Operation | When | What it does for the planner |
+|---|---|---|
+| **retain** | Every fact a customer or vendor tells the agent, and every conflict the agent flags (`agent/fact_service.py`, `agent/memory_check.py`) | Builds a timeline of who said what, when and where (chat, voice note, invoice). Facts are queued in an outbox, so nothing is lost if Hindsight is busy. |
+| **recall** | Answering a family's question, checking each new message against memory, drafting messages, and before a booking (`agent/answers.py`, `agent/memory_check.py`, `agent/drafts.py`, `agent/graph.py`) | "What did the florist promise?" is answered with the source and date. A florist invoice listing lilies is caught against a promise made months earlier in a voice note. |
+| **reflect** | Wrapping up a wedding (`agent/memory_service.wrap_up`) | Turns one wedding's memory into general lessons ("Petal Studio substituted lilies despite a written promise"), keeping vendor names and removing family names. Only then is the wedding's private bank deleted. |
+
+**How the agent improves over time:** lessons from wrapped-up weddings are recalled when a later wedding books the same vendor. The planner sees "Past planning lesson: …" on the pending booking, a warning that wedding's own memory could not have produced.
+
+**Decisions made from memory, not rules:**
+- **Broken promises:** a vendor message or invoice that contradicts what that vendor promised.
+- **Conflicting family instructions:** one relative asks for something another ruled out.
+- **Answers with sources:** replies quote who said it, and when.
+
+Everything memory finds lands on the dashboard for the planner to approve; nothing is sent without approval.
+
 ## How it is built
 
 | Folder | What it does |

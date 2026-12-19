@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { get, post } from "./api.js";
-import { ChangeLog, Drafts, Knowledge, PendingBookings, Priorities, Reminders } from "./panels.jsx";
+import { ChangeLog, Drafts, Knowledge, Lessons, PendingBookings, Priorities, Reminders, VendorNote } from "./panels.jsx";
 
 function CreateWedding({ onCreated }) {
   const [form, setForm] = useState({ name: "", date: "", venue: "", guest_count: "", budget: "" });
@@ -46,6 +46,7 @@ export default function App() {
   const [weddings, setWeddings] = useState([]);
   const [selected, setSelected] = useState(null);
   const [data, setData] = useState({ conflicts: [], bookings: [], facts: [], changes: [], drafts: [], reminders: [] });
+  const [lessons, setLessons] = useState([]);
   const [error, setError] = useState("");
 
   const loadWeddings = useCallback(async (pick) => {
@@ -68,6 +69,7 @@ export default function App() {
     ]);
     setWeddings(ws);
     setData({ conflicts, bookings, facts, changes, drafts, reminders });
+    get("/lessons").then(setLessons).catch(() => {}); // Hindsight recall: don't hold up the page
   }, [selected]);
 
   useEffect(() => {
@@ -139,6 +141,8 @@ export default function App() {
           <Reminders items={data.reminders} act={act} weddingId={selected} />
           <ChangeLog items={data.changes} />
           <Knowledge items={data.facts} />
+          <VendorNote act={act} weddingId={selected} />
+          <Lessons items={lessons} />
         </div>
       </main>
     </div>

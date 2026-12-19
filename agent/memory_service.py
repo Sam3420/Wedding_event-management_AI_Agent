@@ -135,9 +135,12 @@ def wrap_up(wedding_id: int):
             query=(
                 "Identify reusable wedding-planning lessons about "
                 "vendor reliability, scheduling, logistics, common "
-                "mistakes and successful solutions. Remove all names "
-                "and personally identifying details. Do not include "
-                "private family information."
+                "mistakes and successful solutions. Keep vendor and "
+                "venue business names (e.g. which florist or caterer "
+                "broke a promise), because future weddings may book "
+                "them. Remove the names of family members, guests and "
+                "customers, and all private family information. "
+                "Write each lesson as its own line starting with '- '."
             ),
             budget="low",
             max_tokens=1500,
@@ -187,7 +190,8 @@ def wrap_up(wedding_id: int):
         )
 
         # Delete private data only after lessons have been saved.
-        return client.delete_bank(bank_id=bank_id)
+        client.delete_bank(bank_id=bank_id)
+        return {"lessons": str(lesson_text)}
 
     except Exception:
         logger.exception("Wedding wrap-up failed")

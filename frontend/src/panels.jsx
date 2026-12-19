@@ -18,6 +18,7 @@ function ConflictCard({ c, rank, act }) {
       <div className="card-head">
         <span className="rank">#{rank}</span>
         <span className="tag">{c.type.replace("_", " ")}</span>
+        {c.origin === "memory" && <span className="tag memory" title="Found by comparing a message with what the agent remembers">found from memory</span>}
         <span className="muted">score {c.score}</span>
       </div>
       <p>{c.details}</p>
@@ -197,5 +198,43 @@ export function Reminders({ items, act, weddingId }) {
         <p className="muted">No reminders.</p>
       )}
     </section>
+  );
+}
+
+export function VendorNote({ act, weddingId }) {
+  const [source, setSource] = useState("");
+  const [text, setText] = useState("");
+  return (
+    <section className="panel">
+      <h2>Log a vendor message</h2>
+      <p className="muted">Paste an invoice or vendor message. The agent remembers it and checks it against every earlier promise.</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          act(`/weddings/${weddingId}/notes`, { text, source }).then(() => setText(""));
+        }}
+      >
+        <label>
+          From
+          <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Petal Studio invoice" required />
+        </label>
+        <label>
+          Message
+          <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Mandap flowers: white lilies, 40 bunches" required />
+        </label>
+        <button type="submit">Check against memory</button>
+      </form>
+    </section>
+  );
+}
+
+export function Lessons({ items }) {
+  return (
+    <Panel title="Lessons from past weddings" empty="Nothing learned yet. Wrap up a wedding to turn its memory into lessons." items={items}>
+      <p className="muted">Shared Hindsight memory, written by reflect when a wedding is wrapped up. Names of families are removed.</p>
+      <ul className="list">
+        {items.map((l, i) => <li key={i}>{l}</li>)}
+      </ul>
+    </Panel>
   );
 }

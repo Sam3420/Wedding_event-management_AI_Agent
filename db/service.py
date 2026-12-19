@@ -231,6 +231,14 @@ def _find_resource(names: list[str], text: str) -> str | None:
     return max(hits)[2] if hits else None
 
 
+def _lessons_about(resource: str, lessons: str) -> str:
+    """Only the lesson lines that name this resource: an unrelated lesson is noise."""
+    full = _name_key(resource)
+    first = full.split()[0]
+    return "\n".join(line for line in lessons.splitlines()
+                     if full in _name_key(line) or (len(first) >= 4 and f" {first} " in _name_key(line)))
+
+
 def handle_booking_message(
     chat_id: int,
     text: str,
@@ -258,9 +266,10 @@ def handle_booking_message(
             wedding.id, resource, day, slot, chat_id=chat_id
         )
 
-        if lesson_warning:
+        relevant = _lessons_about(resource, lesson_warning or "")
+        if relevant:
             save_booking_lesson_warning(
-                booking.id, wedding.id, lesson_warning
+                booking.id, wedding.id, relevant
             )
     except c.SlotTaken as e:
         alts = "; ".join(f"{a['resource']} on {a['date']} {a['slot']}" for a in e.alternatives)
@@ -492,6 +501,38 @@ def recent_chat(wedding_id: int, chat_id: int, n: int = 6) -> list[dict]:
              .where(ChatMessage.wedding_id == wedding_id, ChatMessage.chat_id == chat_id)
              .order_by(ChatMessage.id.desc()).limit(n))
         return [{"role": m.role, "text": m.text} for m in reversed(s.exec(q).all())]
+
+
+# ---------- conflicts found from memory ----------
+
+MEMORY_CONFLICT_OPTIONS = {
+    "broken_promise": ["Send the vendor a correction (draft for approval)", "Accept as is"],
+    "family_conflict": ["Ask the couple which instruction stands", "Keep the newer instruction"],
+}
+
+
+def add_memory_conflict(wedding_id: int, type: str, details: str) -> dict | None:
+    """Open a conflict the agent found by comparing a message with memory. None if already open."""
+    from conflicts.engine import IMPACT  # avoids circular import
+
+    if type not in MEMORY_CONFLICT_OPTIONS or not details.strip():
+        raise ValueError(f"Unknown memory conflict {type!r}")
+    with database.session() as s:
+        w = s.get(Wedding, wedding_id)
+        if not w:
+            raise LookupError(f"Wedding {wedding_id} not found")
+        dup = s.exec(select(ConflictRow).where(
+            ConflictRow.wedding_id == wedding_id, ConflictRow.status == "open",
+            ConflictRow.type == type, ConflictRow.details == details.strip())).first()
+        if dup:
+            return None
+        days = max((w.date - Date.today()).days, 1) if w.date else 180
+        row = ConflictRow(wedding_id=wedding_id, type=type, details=details.strip(), origin="memory",
+                          options=[{"label": o, "action": None} for o in MEMORY_CONFLICT_OPTIONS[type]],
+                          score=round(IMPACT[type] * 100 / days, 2))
+        s.add(row)
+        s.commit()
+        return row.model_dump()
 
 
 def complete_wedding(wedding_id: int) -> dict:

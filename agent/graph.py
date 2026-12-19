@@ -12,7 +12,7 @@ from agent.memory_service import recall_lessons
 from agent.answers import memory_text
 from langgraph.graph import END, START, StateGraph
 
-from agent import answers, fact_service
+from agent import answers, fact_service, memory_check
 from agent.classifier import classify_message
 from db import service
 
@@ -94,9 +94,12 @@ def _label(attribute: str) -> str:
 
 
 def update(state: AgentState) -> dict:
+    source = state.get("source") or f"Telegram, {date.today():%Y-%m-%d}"
     results = fact_service.process_message(
-        state["wedding_id"], state["wedding_name"], state["text"],
-        state.get("source") or f"Telegram, {date.today():%Y-%m-%d}")
+        state["wedding_id"], state["wedding_name"], state["text"], source)
+    flagged = []
+    if any(r["status"] in ("new", "changed") for r in results):
+        flagged = memory_check.review(state["wedding_id"], state["text"], source)
     if not results:
         return {"reply": "Thanks, I've passed that on to your planner."}
     lines = []
@@ -109,7 +112,10 @@ def update(state: AgentState) -> dict:
             lines.append(f"I already have that noted: {what}, {r['value']}.")
         else:
             lines.append(f"Noted: {what}, {r['value']}.")
-    return {"reply": " ".join(lines)}
+    reply = " ".join(lines)
+    for c in flagged:
+        reply += f"\n\nHeads up: {c['details']} I've flagged this to your planner."
+    return {"reply": reply}
 
 
 def question(state: AgentState) -> dict:

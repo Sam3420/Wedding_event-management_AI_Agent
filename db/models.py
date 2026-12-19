@@ -115,6 +115,7 @@ class ConflictRow(SQLModel, table=True):
     options: list = Field(default_factory=list, sa_column=Column(JSON))  # [{"label", "action"}]
     score: float = 0.0
     status: str = "open"  # open, resolved, rejected
+    origin: str = "rules"  # rules (re-checked by conflicts/engine.py) or memory (found by the agent)
     created_at: datetime = Field(default_factory=_now)
 
 

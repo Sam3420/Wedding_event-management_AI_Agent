@@ -44,3 +44,4 @@ fieldset label { display: block; padding: 2px 0; }
   border-radius: 4px;
   font-size: 0.9rem;
 }
+.tag.memory { background: #e8f0fe; color: #1a4fa0; margin-left: 4px; }

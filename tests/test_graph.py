@@ -40,7 +40,7 @@ def test_booking_persists_shared_lesson_warning(monkeypatch, state, reddy):
     route(monkeypatch, "booking")
 
     lesson = (
-        "Confirm venue delivery access and vendor setup windows "
+        "Banjara Hall: confirm venue delivery access and vendor setup windows "
         "in writing before approving a booking."
     )
     monkeypatch.setattr(graph, "recall_lessons", lambda query: lesson)

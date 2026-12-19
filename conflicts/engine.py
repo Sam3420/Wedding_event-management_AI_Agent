@@ -11,7 +11,8 @@ from db.service import LIVE, _conflict, _is_free
 from shared.contracts import Conflict
 
 # impact weight per conflict type (money at risk + relationship risk)
-IMPACT = {"capacity": 5, "broken_promise": 4, "catering": 3, "vendor_clash": 3, "over_order": 1}
+IMPACT = {"capacity": 5, "broken_promise": 4, "family_conflict": 4, "catering": 3, "vendor_clash": 3,
+          "over_order": 1}
 STOP = {"with", "from", "that", "this", "will", "have", "uses", "instead", "only", "bride", "groom"}
 
 
@@ -110,7 +111,8 @@ def run_conflict_checks(wedding_id: int) -> list[Conflict]:
         open_rows = s.exec(open_q).all()
 
         for row in open_rows:
-            if (row.type, row.details) not in current:
+            # memory conflicts can't be re-detected by rules; only the planner closes them
+            if row.origin == "rules" and (row.type, row.details) not in current:
                 row.status = "resolved"
                 s.add(row)
 

@@ -55,6 +55,8 @@ def seed() -> None:
     record_fact(reddy.id, "bride", "constraint", "Bride hates lilies", "chat with bride, 2026-08-20")
     record_fact(reddy.id, "Petal Studio", "promise", "Hydrangeas instead of lilies for the mandap",
                 "voice note from florist, 2026-09-12")
+    record_fact(reddy.id, "bride's mother", "preference", "Fully vegetarian menu for all events",
+                "chat with bride's mother, 2026-10-02")
     record_fact(reddy.id, "groom's grandmother", "constraint", "Needs ground-floor room, no stairs",
                 "chat with groom, 2026-10-05")
     record_fact(sharma.id, "Sharma wedding", "guest_count", "180", "planner form, 2026-09-01")
