@@ -24,6 +24,23 @@ def db(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """Tests never call Groq or Hindsight; a test that needs one fakes it."""
+    from agent import answers, classifier, drafts, extractor, fact_service, graph
+
+    def blocked(*a, **kw):
+        raise RuntimeError("network disabled in tests")
+
+    for mod in (answers, classifier, drafts, extractor):
+        monkeypatch.setattr(mod, "Groq", blocked)
+    monkeypatch.setattr(answers, "recall_for", blocked)
+    monkeypatch.setattr(drafts, "recall_for", blocked)
+    monkeypatch.setattr(drafts, "recall_lessons", blocked)
+    monkeypatch.setattr(graph, "recall_lessons", blocked)
+    monkeypatch.setattr(fact_service, "remember", blocked)
+
+
+@pytest.fixture(autouse=True)
 def sent(monkeypatch):
     """Telegram stand-in: records (chat_id, text) instead of sending."""
     out = []

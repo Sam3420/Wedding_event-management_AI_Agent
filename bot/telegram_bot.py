@@ -20,6 +20,8 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger(__name__)
+# httpx logs every request URL at INFO, and Telegram URLs contain the bot token
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 def main():

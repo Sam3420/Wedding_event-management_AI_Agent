@@ -1,4 +1,8 @@
-"""The customer-message agent: classify, then one LangGraph node per kind of message."""
+"""The customer-message agent: find every intent, then run a LangGraph node for each.
+
+A message like "what did the florist promise? also we're 300 guests now" runs
+`update` first (so the answer sees the new value), then `question`.
+"""
 
 import logging
 from datetime import date
@@ -22,12 +26,16 @@ class AgentState(TypedDict, total=False):
     chat_id: int
     text: str
     source: str
-    category: str
+    intents: list[str]
     reply: str
 
 
 def classify(state: AgentState) -> dict:
-    return {"category": classify_message(state["text"])}
+    found = classify_message(state["text"])
+    found = [found] if isinstance(found, str) else list(found)
+    # faq and unclear messages are answered from the wedding records like any question
+    intents = ["question" if i in ("faq", "other") else i for i in found]
+    return {"intents": intents or ["question"]}
 
 
 def booking(state: AgentState) -> dict:
@@ -48,13 +56,6 @@ def booking(state: AgentState) -> dict:
     }
 
 
-def faq(state: AgentState) -> dict:
-    entries = service.get_wedding_faq(state["wedding_id"])
-    if not entries:
-        return {"reply": "I don't have that information recorded yet. Please check with your wedding planner."}
-    return {"reply": answers.pick_faq(entries, state["text"])}
-
-
 def _label(attribute: str) -> str:
     return attribute.replace("_", " ")
 
@@ -64,22 +65,25 @@ def update(state: AgentState) -> dict:
         state["wedding_id"], state["wedding_name"], state["text"],
         state.get("source") or f"Telegram, {date.today():%Y-%m-%d}")
     if not results:
-        return {"reply": "Got it, I'll pass this on to your planner."}
+        return {"reply": "Thanks, I've passed that on to your planner."}
     lines = []
     for r in results:
+        what = _label(r["attribute"])
         if r["status"] == "changed":
-            lines.append(f"Updated {_label(r['attribute'])}: {r['previous_value']} → {r['value']}. "
-                         "Your planner has been alerted.")
+            lines.append(f"Got it, I've updated the {what} from {r['previous_value']} to {r['value']} "
+                         "and let your planner know.")
         elif r["status"] == "duplicate":
-            lines.append(f"Already noted: {_label(r['attribute'])} {r['value']}.")
+            lines.append(f"I already have that noted: {what}, {r['value']}.")
         else:
-            lines.append(f"Saved: {_label(r['attribute'])} {r['value']}.")
-    return {"reply": "\n".join(lines)}
+            lines.append(f"Noted: {what}, {r['value']}.")
+    return {"reply": " ".join(lines)}
 
 
 def question(state: AgentState) -> dict:
     fact_service.sync_pending_memories(state["wedding_id"])  # seeded or earlier facts not yet in Hindsight
-    return {"reply": answers.answer_question(state["wedding_id"], state["text"])}
+    answer = answers.answer_question(state["wedding_id"], state["text"])
+    before = state.get("reply")  # set when an update ran first in the same message
+    return {"reply": f"{before}\n\n{answer}" if before else answer}
 
 
 def greeting(state: AgentState) -> dict:
@@ -87,13 +91,7 @@ def greeting(state: AgentState) -> dict:
                      "You can share updates, ask questions or request bookings."}
 
 
-def other(state: AgentState) -> dict:
-    return {"reply": "I can help with wedding bookings, arrangements, preferences and questions. "
-                     "What would you like to know?"}
-
-
-ROUTES = {"booking": booking, "faq": faq, "update": update,
-          "question": question, "greeting": greeting, "other": other}
+ROUTES = {"booking": booking, "update": update, "question": question, "greeting": greeting}
 
 
 def _safe(name, fn):
@@ -102,8 +100,23 @@ def _safe(name, fn):
             return fn(state)
         except Exception:
             log.exception("Agent node %s failed", name)
-            return {"reply": FALLBACK} if name != "classify" else {"category": "other"}
+            if name == "classify":
+                return {"intents": ["question"]}
+            before = state.get("reply")  # keep what an earlier node already did
+            return {"reply": f"{before}\n\n{FALLBACK}" if before else FALLBACK}
     return node
+
+
+def _first(state: AgentState) -> str:
+    intents = state.get("intents") or ["question"]
+    for name in ("booking", "update", "question"):  # booking handles its own reply; update before answers
+        if name in intents:
+            return name
+    return "greeting" if "greeting" in intents else "question"
+
+
+def _after_update(state: AgentState) -> str:
+    return "question" if "question" in state.get("intents", []) else END
 
 
 def build_graph():
@@ -111,10 +124,11 @@ def build_graph():
     g.add_node("classify", _safe("classify", classify))
     for name, fn in ROUTES.items():
         g.add_node(name, _safe(name, fn))
-        g.add_edge(name, END)
     g.add_edge(START, "classify")
-    g.add_conditional_edges("classify", lambda s: s.get("category") if s.get("category") in ROUTES else "other",
-                            list(ROUTES))
+    g.add_conditional_edges("classify", _first, list(ROUTES))
+    g.add_conditional_edges("update", _after_update, ["question", END])
+    for name in ("booking", "question", "greeting"):
+        g.add_edge(name, END)
     return g.compile()
 
 

@@ -1,21 +1,29 @@
-"""Answers to customer questions, from this wedding's memory only."""
+"""Answers to customer questions, from this wedding's own records and memory only."""
 
+import logging
 import re
 
 from groq import Groq
 
 from agent.memory_service import recall_for
+from db import service
 from shared.config import GROQ_API_KEY
+
+log = logging.getLogger(__name__)
 
 NO_MEMORY = "I don't have that on record yet. I'll check with your planner and get back to you."
 
 ANSWER_PROMPT = """
-You answer a family's question for their Indian wedding planner.
-Use ONLY the supplied wedding memories. Never invent names, dates, prices or promises.
-Mention where a fact came from and when, if the memory says so.
-If the memories do not answer the question, reply exactly:
-"{no_memory}"
-Keep it to two or three short sentences.
+You are the friendly assistant of an Indian wedding planner, chatting with the
+family on Telegram. Answer their question warmly and naturally, like a helpful
+person would, in one to three short sentences.
+
+Use ONLY the wedding records below. Never invent names, dates, prices or promises.
+- "Current facts" are the latest confirmed values; trust them over older memories.
+- When you state a promise or decision, say who made it and when, if the record says so.
+- If the records answer only part of the question, answer that part and say the
+  planner will confirm the rest.
+- If they don't answer it at all, reply exactly: "{no_memory}"
 """.format(no_memory=NO_MEMORY)
 
 
@@ -33,9 +41,29 @@ def memory_text(result) -> str:
     return "\n".join(lines)
 
 
+def wedding_context(wedding_id: int, question: str) -> str:
+    """What the agent knows: live facts and FAQ from SQLite, plus Hindsight recall when it works."""
+    parts = []
+    facts = service.live_facts(wedding_id)
+    if facts:
+        parts.append("Current facts:\n" + "\n".join(
+            f"- {f['entity']} / {f['attribute'].replace('_', ' ')}: {f['value']} (source: {f['source']})"
+            for f in facts))
+    faq = service.get_wedding_faq(wedding_id)
+    if faq:
+        parts.append("Wedding FAQ:\n" + "\n".join(f"- {k}: {v}" for k, v in faq.items()))
+    try:  # memory adds older context; the records above still answer if Hindsight is down
+        memories = memory_text(recall_for(wedding_id, question))
+        if memories:
+            parts.append("Older memories:\n" + memories)
+    except Exception:
+        log.warning("Hindsight recall failed; answering from stored facts only", exc_info=True)
+    return "\n\n".join(parts)
+
+
 def answer_question(wedding_id: int, question: str) -> str:
-    memories = memory_text(recall_for(wedding_id, question))
-    if not memories:
+    context = wedding_context(wedding_id, question)
+    if not context:
         return NO_MEMORY
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is missing")
@@ -43,9 +71,9 @@ def answer_question(wedding_id: int, question: str) -> str:
         model="openai/gpt-oss-120b",
         messages=[
             {"role": "system", "content": ANSWER_PROMPT},
-            {"role": "user", "content": f"Question: {question}\n\nWedding memories:\n{memories}"},
+            {"role": "user", "content": f"Question: {question}\n\nWedding records:\n{context}"},
         ],
-        temperature=0,
+        temperature=0.2,
     )
     return (response.choices[0].message.content or "").strip() or NO_MEMORY
 

@@ -80,42 +80,60 @@ def test_booking_continues_when_shared_memory_is_unavailable(
     assert received["warning"] is None
 
 def test_update_reports_change(monkeypatch, state):
-    route(monkeypatch, "update")
+    route(monkeypatch, ["update"])
     monkeypatch.setattr(fact_service, "process_message", lambda *a: [
         {"attribute": "guest_count", "value": "280", "status": "changed", "previous_value": "220"},
         {"attribute": "flowers", "value": "hydrangeas", "status": "duplicate", "previous_value": None}])
     reply = graph.run_agent(state)
-    assert "guest count: 220 → 280" in reply and "Already noted: flowers" in reply
+    assert "updated the guest count from 220 to 280" in reply
+    assert "already have that noted: flowers" in reply
 
 
-def test_question_and_unknown_category(monkeypatch, state):
-    route(monkeypatch, "question")
+def test_update_and_question_in_one_message(monkeypatch, state):
+    """'What did the florist promise? also we are 300 now': save first, then answer."""
+    order = []
+    route(monkeypatch, ["question", "update"])
+    monkeypatch.setattr(fact_service, "process_message", lambda *a: order.append("update") or [
+        {"attribute": "guest_count", "value": "300", "status": "changed", "previous_value": "280"}])
+    monkeypatch.setattr(answers, "answer_question", lambda wid, q: order.append("answer") or "Hydrangeas.")
+    reply = graph.run_agent(state)
+    assert order == ["update", "answer"]
+    assert reply.startswith("Got it, I've updated the guest count from 280 to 300")
+    assert reply.endswith("Hydrangeas.")
+
+
+@pytest.mark.parametrize("intents", [["question"], ["faq"], ["other"], "faq", []])
+def test_questions_faq_and_unclear_all_get_an_answer(monkeypatch, state, intents):
+    route(monkeypatch, intents)
     monkeypatch.setattr(answers, "answer_question", lambda wid, q: "Hydrangeas, per the florist.")
     assert graph.run_agent(state) == "Hydrangeas, per the florist."
-    route(monkeypatch, "nonsense")
-    assert "I can help with" in graph.run_agent(state)
 
 
-def test_faq_picks_the_matching_entry(monkeypatch, reddy, state):
-    route(monkeypatch, "faq")
-    with service.database.session() as s:
-        w = s.get(service.Wedding, reddy.id)
-        w.faq = {"sangeet": "7 pm, 14 Jan", "dress code": "pastels"}
-        s.add(w)
-        s.commit()
-    assert graph.run_agent(state | {"text": "When is the sangeet?"}) == "• Sangeet: 7 pm, 14 Jan"
+def test_greeting_only(monkeypatch, state):
+    route(monkeypatch, ["greeting"])
+    assert graph.run_agent(state).startswith("Hello!")
 
 
 def test_failures_never_go_silent(monkeypatch, state):
-    route(monkeypatch, "question")
+    route(monkeypatch, ["question"])
     monkeypatch.setattr(answers, "answer_question", lambda *a: 1 / 0)
     assert graph.run_agent(state) == graph.FALLBACK
 
     def boom(text):
         raise RuntimeError("groq down")
 
-    monkeypatch.setattr(graph, "classify_message", boom)  # classifier down: generic help reply
-    assert "I can help with" in graph.run_agent(state)
+    monkeypatch.setattr(graph, "classify_message", boom)  # classifier down: still tries to answer
+    monkeypatch.setattr(answers, "answer_question", lambda *a: "answered anyway")
+    assert graph.run_agent(state) == "answered anyway"
+
+
+def test_failed_answer_keeps_the_update_reply(monkeypatch, state):
+    route(monkeypatch, ["update", "question"])
+    monkeypatch.setattr(fact_service, "process_message", lambda *a: [
+        {"attribute": "guest_count", "value": "300", "status": "new", "previous_value": None}])
+    monkeypatch.setattr(answers, "answer_question", lambda *a: 1 / 0)
+    reply = graph.run_agent(state)
+    assert reply.startswith("Noted: guest count, 300.") and reply.endswith(graph.FALLBACK)
 
 
 def test_question_syncs_pending_memories_first(monkeypatch, state):

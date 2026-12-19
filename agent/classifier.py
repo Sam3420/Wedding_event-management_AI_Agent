@@ -17,30 +17,37 @@ CATEGORIES = {
 }
 
 PROMPT = """
-You classify messages sent to an Indian wedding-planning assistant.
+You read messages a family sends to their Indian wedding-planning assistant
+and list every intent the message contains. One message can have several.
 
-Choose exactly one category:
+- booking: asks to book, change or cancel a venue, vendor, room or slot.
+- update: shares new information to remember: a preference, decision,
+  constraint, promise, or a change such as a new guest count.
+- question: asks anything about the wedding: timings, venue, dress code,
+  guest count, what was agreed or promised, who a vendor is.
+- greeting: only a greeting or small talk, with nothing else in it.
+- other: none of the above.
 
-- booking: requesting, changing, or cancelling a booking.
-- faq: asking for known wedding information, such as dates, timings,
-  venue address, dress code, guest count or arrangements.
-- update: sharing a new preference, decision, constraint, promise or change.
-- question: asking about previous conversations, decisions or commitments.
-- greeting: greetings and casual social messages.
-- other: anything else.
+Examples:
+"Hi, what flowers did the florist agree on? Also we are now 300 guests"
+-> {"intents": ["update", "question"]}
+"How many guests do we have?" -> {"intents": ["question"]}
+"We want marigolds instead of roses" -> {"intents": ["update"]}
+"Book Banjara Hall on 14 Jan evening" -> {"intents": ["booking"]}
+"Hello!" -> {"intents": ["greeting"]}
 
-Return only JSON in this format:
-{"category": "one_category"}
+Return only JSON: {"intents": ["..."]}
 """
 
 
-def classify_message(text: str) -> str:
+def classify_message(text: str) -> list[str]:
+    """Every intent in the message, e.g. ["update", "question"]; ["other"] when unsure."""
     if not text or not text.strip():
-        return "other"
+        return ["other"]
 
     if not GROQ_API_KEY:
         logger.error("GROQ_API_KEY is missing")
-        return "other"
+        return ["other"]
 
     try:
         client = Groq(api_key=GROQ_API_KEY)
@@ -56,10 +63,10 @@ def classify_message(text: str) -> str:
         )
 
         result = json.loads(response.choices[0].message.content)
-        category = result.get("category", "").lower().strip()
-
-        return category if category in CATEGORIES else "other"
+        raw = result.get("intents") or [result.get("category", "")]
+        intents = [str(i).lower().strip() for i in raw if str(i).lower().strip() in CATEGORIES]
+        return intents or ["other"]
 
     except Exception:
         logger.exception("Classification failed")
-        return "other"
+        return ["other"]
