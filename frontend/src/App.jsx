@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { get, post } from "./api.js";
+import { BudgetCard, BudgetInsights } from "./budget.jsx";
 import { ChangeLog, Drafts, Knowledge, Lessons, PendingBookings, Priorities, Reminders, VendorNote } from "./panels.jsx";
 
 function CreateWedding({ onCreated }) {
@@ -45,7 +46,8 @@ function CreateWedding({ onCreated }) {
 export default function App() {
   const [weddings, setWeddings] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [data, setData] = useState({ conflicts: [], bookings: [], facts: [], changes: [], drafts: [], reminders: [] });
+  const [data, setData] = useState({ conflicts: [], bookings: [], facts: [], changes: [], drafts: [], reminders: [], budget: null });
+  const [insights, setInsights] = useState(null);
   const [lessons, setLessons] = useState([]);
   const [error, setError] = useState("");
 
@@ -58,7 +60,7 @@ export default function App() {
   const load = useCallback(async () => {
     if (!selected) return;
     const w = `/weddings/${selected}`;
-    const [ws, conflicts, bookings, facts, changes, drafts, reminders] = await Promise.all([
+    const [ws, conflicts, bookings, facts, changes, drafts, reminders, budget] = await Promise.all([
       get("/weddings"),
       get(`${w}/conflicts?top=3`),
       get(`${w}/bookings?status=pending`),
@@ -66,9 +68,11 @@ export default function App() {
       get(`${w}/changes`),
       get(`${w}/drafts?status=pending`),
       get(`${w}/reminders`),
+      get(`${w}/budget`),
     ]);
     setWeddings(ws);
-    setData({ conflicts, bookings, facts, changes, drafts, reminders });
+    setData({ conflicts, bookings, facts, changes, drafts, reminders, budget });
+    get("/budget/insights").then(setInsights).catch(() => {});
     get("/lessons").then(setLessons).catch(() => {}); // Hindsight recall: don't hold up the page
   }, [selected]);
 
@@ -135,6 +139,7 @@ export default function App() {
         )}
         {error && <p className="err" role="alert">{error}</p>}
         <div className="grid">
+          <BudgetCard b={data.budget} act={act} weddingId={selected} />
           <Priorities items={data.conflicts} act={act} />
           <PendingBookings items={data.bookings} act={act} />
           <Drafts items={data.drafts} act={act} weddingId={selected} />
@@ -143,6 +148,7 @@ export default function App() {
           <Knowledge items={data.facts} />
           <VendorNote act={act} weddingId={selected} />
           <Lessons items={lessons} />
+          <BudgetInsights data={insights} />
         </div>
       </main>
     </div>

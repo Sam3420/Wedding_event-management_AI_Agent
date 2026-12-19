@@ -49,6 +49,26 @@ Each wedding gets its own private memory bank (`wedding-<id>`), and completed we
 
 Everything memory finds lands on the dashboard for the planner to approve; nothing is sent without approval.
 
+## How memory drives the budget
+
+Numbers are always computed in code (`db/budget.py`, ported from
+`data/seed/budget/reference_math.py`). Memory decides what may be cut, and the LLM
+only explains the result.
+
+| Memory | Stored | Recalled when |
+|---|---|---|
+| Budget priorities ("food is non-negotiable", "decor can be simpler") | retained in the wedding's bank, mirrored as `budget_priority` facts with who said it and when | a guest-count change or a "where can we save?" request; non-negotiable categories are never cut |
+| Add-ons and who asked for them (LED wall, Arjun, 10 Sep) | wedding bank + `budget_items` | a cut touches that item, so it needs that person's OK |
+| Tentative guest counts ("maybe 300", or a cousin who can't confirm) | stored as a request only | shown on the budget card; the guest count never changes |
+| Lessons from past weddings (logistics runs ~32% over after a late guest change) | `planner-lessons` bank (planner only, never in customer replies) | one line added to each proposal and the insights panel; computed from `past_weddings` if Hindsight is down |
+
+Flow: a confirmed "we are now 280 guests" → code prices it (catering, invitations,
+rooms, hall upgrade) → remembered priorities block categories → code picks the
+smallest set of pre-priced cuts → the LLM writes ≤ 80 words citing who said what.
+Every ₹ figure in that text is checked against the numbers code produced; an
+invented one falls back to a template. The proposal stays pending until the
+planner approves it on the dashboard.
+
 ## How it is built
 
 | Folder | What it does |

@@ -243,6 +243,8 @@ def lesson_lines(text: str) -> list[str]:
     out = []
     for line in text.splitlines():
         line = re.sub(r"\s*\((Source: )?Anonymised lessons from a completed wedding[^)]*\)\s*$", "", line)
+        # "(Wrap-up summary over 6 past weddings (Nov 2025 to Feb 2026), 2026-02-20T12:30:00+00:00)"
+        line = re.sub(r"\s*\((?:[^()]|\([^()]*\))*,\s*\d{4}-\d{2}-\d{2}T[^()]*\)\s*$", "", line)
         line = re.sub(r"^[-*•\s]+", "", line).strip()
         if line:
             out.append(line)

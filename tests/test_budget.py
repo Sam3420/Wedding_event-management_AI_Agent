@@ -84,6 +84,12 @@ def test_no_change_no_cuts(seeded):
     assert budget.pick_cuts(seeded[0], 0, [])["chosen"] == []
 
 
+def test_recalled_lesson_suffix_is_removed():
+    raw = ("Decor ran 18% over. (Wrap-up summary over 6 past weddings (Nov 2025 to Feb 2026), "
+           "no client names, 2026-02-20T12:30:00+00:00)")
+    assert service.lesson_lines(raw) == ["Decor ran 18% over."]
+
+
 def test_inr_indian_grouping():
     assert [budget.inr(n) for n in (486_000, 4_000_000, 1_000, 500, -399_000)] == \
         ["₹4,86,000", "₹40,00,000", "₹1,000", "₹500", "-₹3,99,000"]

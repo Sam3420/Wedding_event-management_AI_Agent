@@ -47,3 +47,20 @@ fieldset label { display: block; padding: 2px 0; }
 .tag.memory { background: #e8f0fe; color: #1a4fa0; margin-left: 4px; }
 
 .lesson-warning { white-space: pre-line; }
+
+.bad { color: #b42318; }
+.panel h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 10px; }
+.stat { display: flex; flex-direction: column; }
+.stat strong { font-size: 1.1rem; }
+.tag.warn { background: #fff1e6; color: #9a3412; }
+.proposal { border: 1px solid #e3e5e8; border-radius: 8px; padding: 10px; margin: 8px 0; }
+.explanation { white-space: pre-line; }
+.cuts { margin: 6px 0; padding-left: 18px; }
+form.inline { margin-top: 12px; }
+form.inline input { width: 120px; margin-left: 6px; padding: 5px; border: 1px solid #d0d4d9; border-radius: 5px; }
+.bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.bars li { display: grid; grid-template-columns: 130px 1fr 52px; align-items: center; gap: 8px; }
+.bar-track { background: #f0f1f3; border-radius: 4px; height: 12px; }
+.bar { display: block; height: 100%; background: #8a1c4a; border-radius: 0 4px 4px 0; }
+.bar-value { font-variant-numeric: tabular-nums; text-align: right; }

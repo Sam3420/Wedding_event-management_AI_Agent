@@ -73,9 +73,9 @@ def _facts_for_llm(p: dict) -> dict:
     return {
         "wedding": p["wedding_name"],
         "change": (f"guest count {p['old_count']} -> {p['new_count']}" if p["kind"] == "guest_change"
-                   else f"planner asked where to save {inr(p['gap'])}"),
+                   else f"the planner wants to find {inr(p['gap'])} of savings (a request, not an overrun)"),
         "cost_of_change": inr(p["impact_total"]) if p["kind"] == "guest_change" else None,
-        "headroom_before": inr(p["headroom"]),
+        "headroom_before": inr(p["headroom"]) if p["kind"] == "guest_change" else None,
         "over_budget_by": inr(p["gap"]) if p["kind"] == "guest_change" and p["gap"] > 0 else None,
         "protected": [{"category": x["category"], "who": x["who"], "date": _day(x["date"]), "said": x["said"]}
                       for x in p["protected"]],
