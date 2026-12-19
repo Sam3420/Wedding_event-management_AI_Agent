@@ -1,0 +1,40 @@
+{
+  "_note": "New client at the intake stage. The wishlist message is what Divya sends on Telegram; expected_item_id is what the matcher must return (used in tests).",
+  "planner_settings": {"reserve_pct": 5},
+  "wedding": {
+    "id": 3,
+    "slug": "iyer",
+    "name": "Iyer wedding",
+    "date": "2027-04-18",
+    "city": "Hyderabad",
+    "guest_count": 150,
+    "total_budget": 2500000,
+    "invite_code": "IYER2027",
+    "bank_id": "wedding-iyer",
+    "status": "intake",
+    "members": [
+      {"telegram_user_id": 57001, "name": "Divya",   "role": "bride", "side": "bride", "is_primary": true,  "can_confirm_changes": true},
+      {"telegram_user_id": 57033, "name": "Karthik", "role": "groom", "side": "groom", "is_primary": false, "can_confirm_changes": true}
+    ]
+  },
+  "wishlist_message": {
+    "from": 57001,
+    "timestamp": "2026-12-19T11:05:00+05:30",
+    "text": "Here's my mood board! Fresh flower mandap, a floral entrance tunnel, crystal chandeliers in the hall, a premium banquet hall, catering with 3 live counters, a live dessert counter, candid photos plus a cinematic film, drone shots, a pre-wedding shoot in Goa, a live band for the sangeet, a celebrity makeup artist, and designer invites with return gifts. The mandap, the tunnel and the candid film are must-haves. The Goa shoot, drone and dessert counter are nice-to-have."
+  },
+  "wishlist": [
+    {"wish": "Fresh flower mandap",                 "expected_item_id": "mandap_fresh_flower",    "tag": "must"},
+    {"wish": "Floral entrance tunnel",              "expected_item_id": "floral_tunnel",          "tag": "must"},
+    {"wish": "Crystal chandeliers in the hall",     "expected_item_id": "crystal_chandeliers",    "tag": "want"},
+    {"wish": "Premium banquet hall",                "expected_item_id": "venue_premium_hall",     "tag": "want"},
+    {"wish": "Catering with 3 live counters",       "expected_item_id": "catering_3_live",        "tag": "want"},
+    {"wish": "Live dessert counter",                "expected_item_id": "dessert_live_counter",   "tag": "nice"},
+    {"wish": "Candid photos plus a cinematic film", "expected_item_id": "candid_photo_film",      "tag": "must"},
+    {"wish": "Drone shots",                         "expected_item_id": "drone",                  "tag": "nice"},
+    {"wish": "Pre-wedding shoot in Goa",            "expected_item_id": "prewedding_destination", "tag": "nice"},
+    {"wish": "Live band for the sangeet",           "expected_item_id": "live_band",              "tag": "want"},
+    {"wish": "Celebrity makeup artist",             "expected_item_id": "celebrity_mua",          "tag": "want"},
+    {"wish": "Designer invites with return gifts",  "expected_item_id": "designer_invites",       "tag": "want"},
+    {"wish": "Guest transfers (added by planner)",  "expected_item_id": "guest_transfers",        "tag": "must"}
+  ]
+}

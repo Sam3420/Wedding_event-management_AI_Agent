@@ -1,0 +1,558 @@
+{
+  "_note": "What each item ACTUALLY cost at the planner's 6 past weddings (P1-P6, same ids as past_weddings.json). per_guest amounts are per guest. Rupees.",
+  "items": [
+    {
+      "id": "mandap_fresh_flower",
+      "name": "Fresh-flower mandap",
+      "category": "decor",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 331000,
+          "actual": 360000
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 368000,
+          "actual": 400000
+        },
+        {
+          "past_wedding": "P5",
+          "month": "2026-01",
+          "guests": 200,
+          "quoted": 294000,
+          "actual": 320000
+        }
+      ]
+    },
+    {
+      "id": "floral_tunnel",
+      "name": "Floral entrance tunnel",
+      "category": "decor",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P1",
+          "month": "2025-11",
+          "guests": 260,
+          "quoted": 110000,
+          "actual": 120000
+        },
+        {
+          "past_wedding": "P3",
+          "month": "2025-12",
+          "guests": 220,
+          "quoted": 92000,
+          "actual": 100000
+        },
+        {
+          "past_wedding": "P6",
+          "month": "2026-02",
+          "guests": 180,
+          "quoted": 78000,
+          "actual": 85000
+        }
+      ]
+    },
+    {
+      "id": "crystal_chandeliers",
+      "name": "Crystal chandeliers in the hall",
+      "category": "decor",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P1",
+          "month": "2025-11",
+          "guests": 260,
+          "quoted": 166000,
+          "actual": 180000
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 138000,
+          "actual": 150000
+        }
+      ]
+    },
+    {
+      "id": "fairy_light_canopy",
+      "name": "Fairy-light canopy",
+      "category": "decor",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P3",
+          "month": "2025-12",
+          "guests": 220,
+          "quoted": 41000,
+          "actual": 45000
+        },
+        {
+          "past_wedding": "P5",
+          "month": "2026-01",
+          "guests": 200,
+          "quoted": 41000,
+          "actual": 45000
+        }
+      ]
+    },
+    {
+      "id": "venue_premium_hall",
+      "name": "Premium banquet hall, 2 functions",
+      "category": "venue",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 414000,
+          "actual": 450000
+        },
+        {
+          "past_wedding": "P3",
+          "month": "2025-12",
+          "guests": 220,
+          "quoted": 386000,
+          "actual": 420000
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 442000,
+          "actual": 480000
+        }
+      ]
+    },
+    {
+      "id": "venue_garden_lawn",
+      "name": "Garden lawn venue, 2 functions",
+      "category": "venue",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P1",
+          "month": "2025-11",
+          "guests": 260,
+          "quoted": 313000,
+          "actual": 340000
+        },
+        {
+          "past_wedding": "P5",
+          "month": "2026-01",
+          "guests": 200,
+          "quoted": 322000,
+          "actual": 350000
+        },
+        {
+          "past_wedding": "P6",
+          "month": "2026-02",
+          "guests": 180,
+          "quoted": 294000,
+          "actual": 320000
+        }
+      ]
+    },
+    {
+      "id": "catering_3_live",
+      "name": "Catering with 3 live counters",
+      "category": "catering",
+      "unit": "per_guest",
+      "observations": [
+        {
+          "past_wedding": "P1",
+          "month": "2025-11",
+          "guests": 260,
+          "quoted": 3500,
+          "actual": 3800
+        },
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 3300,
+          "actual": 3600
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 3150,
+          "actual": 3400
+        }
+      ]
+    },
+    {
+      "id": "catering_1_live",
+      "name": "Catering with 1 live counter",
+      "category": "catering",
+      "unit": "per_guest",
+      "observations": [
+        {
+          "past_wedding": "P3",
+          "month": "2025-12",
+          "guests": 220,
+          "quoted": 2750,
+          "actual": 3000
+        },
+        {
+          "past_wedding": "P5",
+          "month": "2026-01",
+          "guests": 200,
+          "quoted": 2700,
+          "actual": 2950
+        },
+        {
+          "past_wedding": "P6",
+          "month": "2026-02",
+          "guests": 180,
+          "quoted": 2800,
+          "actual": 3050
+        }
+      ]
+    },
+    {
+      "id": "dessert_live_counter",
+      "name": "Live dessert counter",
+      "category": "catering",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 69000,
+          "actual": 75000
+        },
+        {
+          "past_wedding": "P5",
+          "month": "2026-01",
+          "guests": 200,
+          "quoted": 55000,
+          "actual": 60000
+        }
+      ]
+    },
+    {
+      "id": "plated_dessert",
+      "name": "Plated dessert course",
+      "category": "catering",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P3",
+          "month": "2025-12",
+          "guests": 220,
+          "quoted": 23000,
+          "actual": 25000
+        },
+        {
+          "past_wedding": "P6",
+          "month": "2026-02",
+          "guests": 180,
+          "quoted": 23000,
+          "actual": 25000
+        }
+      ]
+    },
+    {
+      "id": "candid_photo_film",
+      "name": "Candid photography + cinematic film",
+      "category": "photography",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P1",
+          "month": "2025-11",
+          "guests": 260,
+          "quoted": 414000,
+          "actual": 450000
+        },
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 386000,
+          "actual": 420000
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 350000,
+          "actual": 380000
+        }
+      ]
+    },
+    {
+      "id": "drone",
+      "name": "Drone coverage",
+      "category": "photography",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P1",
+          "month": "2025-11",
+          "guests": 260,
+          "quoted": 64000,
+          "actual": 70000
+        },
+        {
+          "past_wedding": "P3",
+          "month": "2025-12",
+          "guests": 220,
+          "quoted": 51000,
+          "actual": 55000
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 55000,
+          "actual": 60000
+        }
+      ]
+    },
+    {
+      "id": "prewedding_destination",
+      "name": "Destination pre-wedding shoot (Goa)",
+      "category": "photography",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 202000,
+          "actual": 220000
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 166000,
+          "actual": 180000
+        }
+      ]
+    },
+    {
+      "id": "prewedding_local",
+      "name": "Local pre-wedding shoot (Hyderabad)",
+      "category": "photography",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P5",
+          "month": "2026-01",
+          "guests": 200,
+          "quoted": 74000,
+          "actual": 80000
+        },
+        {
+          "past_wedding": "P6",
+          "month": "2026-02",
+          "guests": 180,
+          "quoted": 74000,
+          "actual": 80000
+        }
+      ]
+    },
+    {
+      "id": "live_band",
+      "name": "Live band for Sangeet",
+      "category": "entertainment",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P1",
+          "month": "2025-11",
+          "guests": 260,
+          "quoted": 166000,
+          "actual": 180000
+        },
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 156000,
+          "actual": 170000
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 147000,
+          "actual": 160000
+        }
+      ]
+    },
+    {
+      "id": "dj_dhol",
+      "name": "DJ + dhol for Sangeet",
+      "category": "entertainment",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P3",
+          "month": "2025-12",
+          "guests": 220,
+          "quoted": 69000,
+          "actual": 75000
+        },
+        {
+          "past_wedding": "P5",
+          "month": "2026-01",
+          "guests": 200,
+          "quoted": 64000,
+          "actual": 70000
+        },
+        {
+          "past_wedding": "P6",
+          "month": "2026-02",
+          "guests": 180,
+          "quoted": 74000,
+          "actual": 80000
+        }
+      ]
+    },
+    {
+      "id": "celebrity_mua",
+      "name": "Celebrity makeup artist",
+      "category": "makeup_attire",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 184000,
+          "actual": 200000
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 166000,
+          "actual": 180000
+        }
+      ]
+    },
+    {
+      "id": "senior_mua",
+      "name": "Senior artist from a top studio",
+      "category": "makeup_attire",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P3",
+          "month": "2025-12",
+          "guests": 220,
+          "quoted": 101000,
+          "actual": 110000
+        },
+        {
+          "past_wedding": "P5",
+          "month": "2026-01",
+          "guests": 200,
+          "quoted": 101000,
+          "actual": 110000
+        },
+        {
+          "past_wedding": "P6",
+          "month": "2026-02",
+          "guests": 180,
+          "quoted": 97000,
+          "actual": 105000
+        }
+      ]
+    },
+    {
+      "id": "designer_invites",
+      "name": "Designer invites + return gifts",
+      "category": "invitations",
+      "unit": "per_guest",
+      "observations": [
+        {
+          "past_wedding": "P1",
+          "month": "2025-11",
+          "guests": 260,
+          "quoted": 1000,
+          "actual": 1100
+        },
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 900,
+          "actual": 1000
+        },
+        {
+          "past_wedding": "P4",
+          "month": "2026-01",
+          "guests": 300,
+          "quoted": 850,
+          "actual": 900
+        }
+      ]
+    },
+    {
+      "id": "e_invite_gift",
+      "name": "E-invite + small return gift",
+      "category": "invitations",
+      "unit": "per_guest",
+      "observations": [
+        {
+          "past_wedding": "P3",
+          "month": "2025-12",
+          "guests": 220,
+          "quoted": 550,
+          "actual": 600
+        },
+        {
+          "past_wedding": "P5",
+          "month": "2026-01",
+          "guests": 200,
+          "quoted": 550,
+          "actual": 600
+        },
+        {
+          "past_wedding": "P6",
+          "month": "2026-02",
+          "guests": 180,
+          "quoted": 500,
+          "actual": 550
+        }
+      ]
+    },
+    {
+      "id": "guest_transfers",
+      "name": "Guest transfers",
+      "category": "logistics",
+      "unit": "fixed",
+      "observations": [
+        {
+          "past_wedding": "P2",
+          "month": "2025-12",
+          "guests": 240,
+          "quoted": 110000,
+          "actual": 120000
+        },
+        {
+          "past_wedding": "P6",
+          "month": "2026-02",
+          "guests": 180,
+          "quoted": 92000,
+          "actual": 100000
+        }
+      ]
+    }
+  ]
+}

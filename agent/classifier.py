@@ -13,6 +13,7 @@ CATEGORIES = {
     "update",
     "question",
     "greeting",
+    "wishlist",
     "other",
 }
 
@@ -27,6 +28,8 @@ and list every intent the message contains. One message can have several.
 - question: asks anything about the wedding: timings, venue, dress code,
   guest count, what was agreed or promised, who a vendor is.
 - greeting: only a greeting or small talk, with nothing else in it.
+- wishlist: a mood board or list of many things they want for the wedding
+  (decor, venue, food, photos, music...), often with must-haves or nice-to-haves.
 - other: none of the above.
 
 Examples:
@@ -37,6 +40,8 @@ Examples:
 "Book Banjara Hall on 14 Jan evening" -> {"intents": ["booking"]}
 "Please add a non-veg counter at the reception" -> {"intents": ["update"]}
 "Hello!" -> {"intents": ["greeting"]}
+"My mood board: flower mandap, a live band, drone shots and a Goa pre-wedding shoot. The mandap is a must-have."
+-> {"intents": ["wishlist"]}
 
 If a recent conversation is given, classify only the new message, but use the
 conversation to understand short follow-ups: "evening" after the assistant asked

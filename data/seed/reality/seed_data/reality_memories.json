@@ -1,0 +1,393 @@
+{
+  "_note": "Loaded into Hindsight with retain(bank_id, content, context, timestamp) and mirrored into the facts table. Wishes not tagged in the message default to 'want'.",
+  "memories": [
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "mandap_fresh_flower",
+      "category": "decor",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Fresh-flower mandap actually cost Rs 3,20,000 to Rs 4,00,000 across 3 past weddings (median Rs 3,60,000).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "floral_tunnel",
+      "category": "decor",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Floral entrance tunnel actually cost Rs 85,000 to Rs 1,20,000 across 3 past weddings (median Rs 1,00,000).",
+      "context": "Wrap-up price summary, weddings in 2025-11, 2025-12, 2026-02, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "crystal_chandeliers",
+      "category": "decor",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Crystal chandeliers in the hall actually cost Rs 1,50,000 to Rs 1,80,000 across 2 past weddings (median Rs 1,65,000).",
+      "context": "Wrap-up price summary, weddings in 2025-11, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "fairy_light_canopy",
+      "category": "decor",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Fairy-light canopy actually cost Rs 45,000 to Rs 45,000 across 2 past weddings (median Rs 45,000).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "venue_premium_hall",
+      "category": "venue",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Premium banquet hall, 2 functions actually cost Rs 4,20,000 to Rs 4,80,000 across 3 past weddings (median Rs 4,50,000).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "venue_garden_lawn",
+      "category": "venue",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Garden lawn venue, 2 functions actually cost Rs 3,20,000 to Rs 3,50,000 across 3 past weddings (median Rs 3,40,000).",
+      "context": "Wrap-up price summary, weddings in 2025-11, 2026-01, 2026-02, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "catering_3_live",
+      "category": "catering",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Catering with 3 live counters actually cost Rs 3,400 to Rs 3,800 per guest across 3 past weddings (median Rs 3,600 per guest).",
+      "context": "Wrap-up price summary, weddings in 2025-11, 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "catering_1_live",
+      "category": "catering",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Catering with 1 live counter actually cost Rs 2,950 to Rs 3,050 per guest across 3 past weddings (median Rs 3,000 per guest).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, 2026-02, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "dessert_live_counter",
+      "category": "catering",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Live dessert counter actually cost Rs 60,000 to Rs 75,000 across 2 past weddings (median Rs 67,500).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "plated_dessert",
+      "category": "catering",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Plated dessert course actually cost Rs 25,000 to Rs 25,000 across 2 past weddings (median Rs 25,000).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-02, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "candid_photo_film",
+      "category": "photography",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Candid photography + cinematic film actually cost Rs 3,80,000 to Rs 4,50,000 across 3 past weddings (median Rs 4,20,000).",
+      "context": "Wrap-up price summary, weddings in 2025-11, 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "drone",
+      "category": "photography",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Drone coverage actually cost Rs 55,000 to Rs 70,000 across 3 past weddings (median Rs 60,000).",
+      "context": "Wrap-up price summary, weddings in 2025-11, 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "prewedding_destination",
+      "category": "photography",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Destination pre-wedding shoot (Goa) actually cost Rs 1,80,000 to Rs 2,20,000 across 2 past weddings (median Rs 2,00,000).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "prewedding_local",
+      "category": "photography",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Local pre-wedding shoot (Hyderabad) actually cost Rs 80,000 to Rs 80,000 across 2 past weddings (median Rs 80,000).",
+      "context": "Wrap-up price summary, weddings in 2026-01, 2026-02, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "live_band",
+      "category": "entertainment",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Live band for Sangeet actually cost Rs 1,60,000 to Rs 1,80,000 across 3 past weddings (median Rs 1,70,000).",
+      "context": "Wrap-up price summary, weddings in 2025-11, 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "dj_dhol",
+      "category": "entertainment",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "DJ + dhol for Sangeet actually cost Rs 70,000 to Rs 80,000 across 3 past weddings (median Rs 75,000).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, 2026-02, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "celebrity_mua",
+      "category": "makeup_attire",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Celebrity makeup artist actually cost Rs 1,80,000 to Rs 2,00,000 across 2 past weddings (median Rs 1,90,000).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "senior_mua",
+      "category": "makeup_attire",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Senior artist from a top studio actually cost Rs 1,05,000 to Rs 1,10,000 across 3 past weddings (median Rs 1,10,000).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, 2026-02, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "designer_invites",
+      "category": "invitations",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Designer invites + return gifts actually cost Rs 900 to Rs 1,100 per guest across 3 past weddings (median Rs 1,000 per guest).",
+      "context": "Wrap-up price summary, weddings in 2025-11, 2025-12, 2026-01, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "e_invite_gift",
+      "category": "invitations",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "E-invite + small return gift actually cost Rs 550 to Rs 600 per guest across 3 past weddings (median Rs 600 per guest).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-01, 2026-02, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "price_book",
+      "item_id": "guest_transfers",
+      "category": "logistics",
+      "timestamp": "2026-02-20T18:10:00+05:30",
+      "content": "Guest transfers actually cost Rs 1,00,000 to Rs 1,20,000 across 2 past weddings (median Rs 1,10,000).",
+      "context": "Wrap-up price summary, weddings in 2025-12, 2026-02, no client names"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "lookalike",
+      "item_id": "crystal_chandeliers",
+      "to_item": "fairy_light_canopy",
+      "timestamp": "2026-02-20T18:20:00+05:30",
+      "content": "A December 2025 wedding used a fairy-light canopy instead of chandeliers; the photos looked very close and the client was happy.",
+      "context": "Wrap-up lesson about a cheaper swap that worked"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "lookalike",
+      "item_id": "venue_premium_hall",
+      "to_item": "venue_garden_lawn",
+      "timestamp": "2026-02-20T18:20:00+05:30",
+      "content": "Garden lawns cost about Rs 1.1L less than premium halls for 2 functions; fine from October to March in Hyderabad.",
+      "context": "Wrap-up lesson about a cheaper swap that worked"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "lookalike",
+      "item_id": "catering_3_live",
+      "to_item": "catering_1_live",
+      "timestamp": "2026-02-20T18:20:00+05:30",
+      "content": "One live counter with a richer plated menu cost about Rs 600 less per guest; guests did not complain at three weddings.",
+      "context": "Wrap-up lesson about a cheaper swap that worked"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "lookalike",
+      "item_id": "dessert_live_counter",
+      "to_item": "plated_dessert",
+      "timestamp": "2026-02-20T18:20:00+05:30",
+      "content": "A plated dessert course replaced the live dessert counter at two weddings without complaints.",
+      "context": "Wrap-up lesson about a cheaper swap that worked"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "lookalike",
+      "item_id": "prewedding_destination",
+      "to_item": "prewedding_local",
+      "timestamp": "2026-02-20T18:20:00+05:30",
+      "content": "A Hyderabad pre-wedding shoot at Golconda and Qutb Shahi tombs cost Rs 80,000 instead of about Rs 2L for Goa.",
+      "context": "Wrap-up lesson about a cheaper swap that worked"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "lookalike",
+      "item_id": "live_band",
+      "to_item": "dj_dhol",
+      "timestamp": "2026-02-20T18:20:00+05:30",
+      "content": "DJ plus dhol kept the Sangeet energy high at three weddings for less than half the cost of a live band.",
+      "context": "Wrap-up lesson about a cheaper swap that worked"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "lookalike",
+      "item_id": "celebrity_mua",
+      "to_item": "senior_mua",
+      "timestamp": "2026-02-20T18:20:00+05:30",
+      "content": "A senior artist from the same studio cost about Rs 80,000 less; the bride could not tell the difference in photos.",
+      "context": "Wrap-up lesson about a cheaper swap that worked"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "lookalike",
+      "item_id": "designer_invites",
+      "to_item": "e_invite_gift",
+      "timestamp": "2026-02-20T18:20:00+05:30",
+      "content": "E-invites with a small return gift saved about Rs 400 per guest.",
+      "context": "Wrap-up lesson about a cheaper swap that worked"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "quotes",
+      "timestamp": "2026-02-20T18:30:00+05:30",
+      "content": "Across the last 6 weddings, final vendor bills came in about 8% above their first quotes. Price wishlists from actual past costs, not quotes.",
+      "context": "Wrap-up summary over 6 past weddings"
+    },
+    {
+      "bank_id": "planner-lessons",
+      "kind": "lesson",
+      "topic": "reserve",
+      "timestamp": "2026-02-20T18:31:00+05:30",
+      "content": "Past weddings finished on average 7.6% over plan, so keep at least 5% of the budget as a reserve when fitting a wishlist.",
+      "context": "Planner rule from wrap-up summaries"
+    },
+    {
+      "bank_id": "wedding-iyer",
+      "kind": "constraint",
+      "topic": "wishlist",
+      "said_by": 57001,
+      "status": "decided",
+      "timestamp": "2026-12-19T11:05:00+05:30",
+      "content": "Divya (bride) sent her mood board: Fresh flower mandap, a floral entrance tunnel, crystal chandeliers in the hall, a premium banquet hall, catering with 3 live counters, a live dessert counter, candid photos plus a cinematic film, drone shots, a pre-wedding shoot in Goa, a live band for the sangeet, a celebrity makeup artist, and designer invites with return gifts. The mandap, the tunnel and the candid film are must-haves. The Goa shoot, drone and dessert counter are nice-to-have.",
+      "context": "Telegram message from the primary contact at intake"
+    },
+    {
+      "bank_id": "wedding-iyer",
+      "kind": "constraint",
+      "topic": "wish_priority",
+      "item_id": "mandap_fresh_flower",
+      "priority": "must",
+      "said_by": 57001,
+      "status": "decided",
+      "timestamp": "2026-12-19T11:05:00+05:30",
+      "content": "Divya (bride) marked 'Fresh flower mandap' as a must-have.",
+      "context": "Extracted from the bride's mood-board message"
+    },
+    {
+      "bank_id": "wedding-iyer",
+      "kind": "constraint",
+      "topic": "wish_priority",
+      "item_id": "floral_tunnel",
+      "priority": "must",
+      "said_by": 57001,
+      "status": "decided",
+      "timestamp": "2026-12-19T11:05:00+05:30",
+      "content": "Divya (bride) marked 'Floral entrance tunnel' as a must-have.",
+      "context": "Extracted from the bride's mood-board message"
+    },
+    {
+      "bank_id": "wedding-iyer",
+      "kind": "constraint",
+      "topic": "wish_priority",
+      "item_id": "dessert_live_counter",
+      "priority": "nice",
+      "said_by": 57001,
+      "status": "decided",
+      "timestamp": "2026-12-19T11:05:00+05:30",
+      "content": "Divya (bride) marked 'Live dessert counter' as nice-to-have.",
+      "context": "Extracted from the bride's mood-board message"
+    },
+    {
+      "bank_id": "wedding-iyer",
+      "kind": "constraint",
+      "topic": "wish_priority",
+      "item_id": "candid_photo_film",
+      "priority": "must",
+      "said_by": 57001,
+      "status": "decided",
+      "timestamp": "2026-12-19T11:05:00+05:30",
+      "content": "Divya (bride) marked 'Candid photos plus a cinematic film' as a must-have.",
+      "context": "Extracted from the bride's mood-board message"
+    },
+    {
+      "bank_id": "wedding-iyer",
+      "kind": "constraint",
+      "topic": "wish_priority",
+      "item_id": "drone",
+      "priority": "nice",
+      "said_by": 57001,
+      "status": "decided",
+      "timestamp": "2026-12-19T11:05:00+05:30",
+      "content": "Divya (bride) marked 'Drone shots' as nice-to-have.",
+      "context": "Extracted from the bride's mood-board message"
+    },
+    {
+      "bank_id": "wedding-iyer",
+      "kind": "constraint",
+      "topic": "wish_priority",
+      "item_id": "prewedding_destination",
+      "priority": "nice",
+      "said_by": 57001,
+      "status": "decided",
+      "timestamp": "2026-12-19T11:05:00+05:30",
+      "content": "Divya (bride) marked 'Pre-wedding shoot in Goa' as nice-to-have.",
+      "context": "Extracted from the bride's mood-board message"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ A message like "what did the florist promise? also we're 300 guests now" runs
 
 import logging
 import re
+import threading
 from datetime import date
 from typing import TypedDict
 from agent.memory_service import recall_lessons
@@ -143,6 +144,27 @@ def _budget_proposal(wedding_id: int, old: str, new: str) -> None:
         log.exception("Budget proposal failed for wedding %s", wedding_id)
 
 
+def _start(fn, *args) -> None:
+    threading.Thread(target=fn, args=args, daemon=True).start()
+
+
+def _intake(wedding_id: int, text: str, chat_id: int | None) -> None:
+    from agent import reality_agent  # lazy: only intake needs the price book
+
+    try:
+        reality_agent.intake(wedding_id, text, chat_id=chat_id)
+    except Exception:
+        log.exception("Wishlist intake failed for wedding %s", wedding_id)
+
+
+def wishlist(state: AgentState) -> dict:
+    """Mood board: reply straight away; parsing, matching and pricing run in the background."""
+    from agent import reality_agent
+
+    _start(_intake, state["wedding_id"], state["text"], state.get("chat_id"))
+    return {"reply": reality_agent.holding_reply(state.get("chat_id"))}
+
+
 def question(state: AgentState) -> dict:
     fact_service.sync_pending_memories(state["wedding_id"])  # seeded or earlier facts not yet in Hindsight
     answer = answers.answer_question(state["wedding_id"], state["text"], history_text(state))
@@ -157,7 +179,8 @@ def greeting(state: AgentState) -> dict:
                      "You can share updates, ask questions or request bookings."}
 
 
-ROUTES = {"booking": booking, "update": update, "question": question, "greeting": greeting}
+ROUTES = {"booking": booking, "update": update, "question": question, "greeting": greeting,
+          "wishlist": wishlist}
 
 
 def _safe(name, fn):
@@ -175,7 +198,7 @@ def _safe(name, fn):
 
 def _first(state: AgentState) -> str:
     intents = state.get("intents") or ["question"]
-    for name in ("booking", "update", "question"):  # booking handles its own reply; update before answers
+    for name in ("wishlist", "booking", "update", "question"):  # booking handles its own reply; update before answers
         if name in intents:
             return name
     return "greeting" if "greeting" in intents else "question"
@@ -193,7 +216,7 @@ def build_graph():
     g.add_edge(START, "classify")
     g.add_conditional_edges("classify", _first, list(ROUTES))
     g.add_conditional_edges("update", _after_update, ["question", END])
-    for name in ("booking", "question", "greeting"):
+    for name in ("wishlist", "booking", "question", "greeting"):
         g.add_edge(name, END)
     return g.compile()
 

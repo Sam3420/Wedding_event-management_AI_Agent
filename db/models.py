@@ -265,3 +265,65 @@ class BudgetProposal(SQLModel, table=True):
     explanation: str = ""
     status: str = "pending"  # pending, approved, rejected, superseded
     created_at: datetime = Field(default_factory=_now)
+
+
+# ---------- wishlist reality check ----------
+
+class PriceItem(SQLModel, table=True):
+    """The planner's price book: things clients ask for, priced from past weddings."""
+    __tablename__ = "price_items"
+    id: str = Field(primary_key=True)  # e.g. mandap_fresh_flower
+    name: str
+    category: str
+    unit: str  # fixed, per_guest
+
+
+class PriceObservation(SQLModel, table=True):
+    """What an item actually cost at one finished wedding; wrap-up adds new rows."""
+    __tablename__ = "price_observations"
+    __table_args__ = (Index("uq_item_wedding", "item_id", "past_wedding", unique=True),)
+    id: int | None = Field(default=None, primary_key=True)
+    item_id: str = Field(foreign_key="price_items.id", index=True)
+    past_wedding: str  # P1..P6, or wedding-<id> for weddings wrapped up in the app
+    month: str
+    guests: int
+    quoted: int | None = None
+    actual: int
+
+
+class Lookalike(SQLModel, table=True):
+    """A cheaper swap that worked at a past wedding, with the evidence the agent cites."""
+    __tablename__ = "lookalikes"
+    from_item: str = Field(primary_key=True, foreign_key="price_items.id")
+    to_item: str = Field(foreign_key="price_items.id")
+    evidence: str
+    seen_at: str | None = None
+
+
+class WishlistItem(SQLModel, table=True):
+    __tablename__ = "wishlist_items"
+    __table_args__ = (Index("uq_wedding_wish", "wedding_id", "wish", unique=True),)
+    id: int | None = Field(default=None, primary_key=True)
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    wish: str
+    item_id: str | None = None  # None: no price-book match, needs a quote
+    tag: str = "want"  # must (never changed), want (swap only), nice (swap or drop)
+    status: str = "wished"  # wished, kept, swapped, dropped, needs_quote
+    replaced_by: str | None = None
+    override: str | None = None  # planner's keep / swap / drop, fixed when the plan is refitted
+    actual: int | None = None  # final bill, recorded into price_observations at wrap-up
+
+
+class PlannerSetting(SQLModel, table=True):
+    __tablename__ = "planner_settings"
+    key: str = Field(primary_key=True)
+    value: str
+
+
+class RealityText(SQLModel, table=True):
+    """LLM texts for one plan, so reloading the page doesn't spend Groq tokens again."""
+    __tablename__ = "reality_texts"
+    wedding_id: int = Field(primary_key=True, foreign_key="weddings.id")
+    plan_key: str
+    summary: str
+    client_draft: str

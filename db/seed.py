@@ -5,9 +5,9 @@ from datetime import date, datetime, timezone
 
 from sqlmodel import SQLModel, select
 
-from db import budget_seed, database
+from db import budget_seed, database, reality_seed
 from db.models import Booking, Fact, Resource, Wedding
-from db.service import add_reminder, create_wedding, record_fact
+from db.service import add_reminder, create_wedding, invite_link, record_fact
 
 RESOURCES = [
     ("venue", "Banjara Hall", 250),
@@ -17,6 +17,11 @@ RESOURCES = [
     ("florist", "Petal Studio", None),
     ("photographer", "Lens & Light", None),
 ]
+
+
+def service_code(wedding_id: int) -> str:
+    with database.session() as s:
+        return s.get(Wedding, wedding_id).invite_code
 
 
 def seed() -> None:
@@ -70,6 +75,9 @@ def seed() -> None:
         s.commit()
     # budgets, family roster and remembered budget priorities (data/seed/budget)
     lessons = budget_seed.load({"Reddy wedding": reddy.id, "Sharma wedding": sharma.id})
+    # price book + Iyer wedding at intake; --with-wishlist pre-fills Divya's wishlist for UI work
+    iyer_id, price_lessons = reality_seed.load(with_wishlist="--with-wishlist" in sys.argv)
+    lessons += price_lessons
 
     add_reminder(reddy.id, datetime(2027, 1, 13, 4, 30, tzinfo=timezone.utc),  # 10 am IST
                  "Mehendi tomorrow at 4 pm, Lotus Lawn. Please arrive by 3:45.")
@@ -78,13 +86,14 @@ def seed() -> None:
 
     print(f"Reddy wedding  invite: {reddy_link}")
     print(f"Sharma wedding invite: {sharma_link}")
+    print(f"Iyer wedding   invite: {invite_link(service_code(iyer_id))}")
 
     # best effort: if Hindsight is down, facts stay pending and sync on the next message
     from agent.fact_service import sync_pending_memories  # lazy: needs hindsight-client
     from agent.memory_service import remember_planner_lesson
 
-    for w in (reddy, sharma):
-        sync_pending_memories(w.id)
+    for wid in (reddy.id, sharma.id, iyer_id):
+        sync_pending_memories(wid)
     try:
         for m in lessons:
             remember_planner_lesson(m["content"], m["context"], m["timestamp"])

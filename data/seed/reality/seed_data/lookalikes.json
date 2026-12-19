@@ -1,0 +1,53 @@
+{
+  "_note": "Cheaper swaps that worked at past weddings. Evidence text is also stored in Hindsight (planner-lessons).",
+  "lookalikes": [
+    {
+      "from_item": "crystal_chandeliers",
+      "to_item": "fairy_light_canopy",
+      "evidence": "A December 2025 wedding used a fairy-light canopy instead of chandeliers; the photos looked very close and the client was happy.",
+      "seen_at": "P3"
+    },
+    {
+      "from_item": "venue_premium_hall",
+      "to_item": "venue_garden_lawn",
+      "evidence": "Garden lawns cost about Rs 1.1L less than premium halls for 2 functions; fine from October to March in Hyderabad.",
+      "seen_at": "P5"
+    },
+    {
+      "from_item": "catering_3_live",
+      "to_item": "catering_1_live",
+      "evidence": "One live counter with a richer plated menu cost about Rs 600 less per guest; guests did not complain at three weddings.",
+      "seen_at": "P6"
+    },
+    {
+      "from_item": "dessert_live_counter",
+      "to_item": "plated_dessert",
+      "evidence": "A plated dessert course replaced the live dessert counter at two weddings without complaints.",
+      "seen_at": "P3"
+    },
+    {
+      "from_item": "prewedding_destination",
+      "to_item": "prewedding_local",
+      "evidence": "A Hyderabad pre-wedding shoot at Golconda and Qutb Shahi tombs cost Rs 80,000 instead of about Rs 2L for Goa.",
+      "seen_at": "P5"
+    },
+    {
+      "from_item": "live_band",
+      "to_item": "dj_dhol",
+      "evidence": "DJ plus dhol kept the Sangeet energy high at three weddings for less than half the cost of a live band.",
+      "seen_at": "P6"
+    },
+    {
+      "from_item": "celebrity_mua",
+      "to_item": "senior_mua",
+      "evidence": "A senior artist from the same studio cost about Rs 80,000 less; the bride could not tell the difference in photos.",
+      "seen_at": "P3"
+    },
+    {
+      "from_item": "designer_invites",
+      "to_item": "e_invite_gift",
+      "evidence": "E-invites with a small return gift saved about Rs 400 per guest.",
+      "seen_at": "P6"
+    }
+  ]
+}

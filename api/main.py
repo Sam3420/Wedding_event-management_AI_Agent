@@ -168,7 +168,14 @@ def wrap_up(wedding_id: int):
         out = wrap_memory(wedding_id) or {}
     except Exception as e:  # A's wrap_up deletes nothing unless lessons were saved first
         raise HTTPException(502, f"Wrap-up failed, nothing deleted: {e}") from None
-    return service.complete_wedding(wedding_id) | {"lessons": out.get("lessons")}
+    from agent.reality_agent import learn_prices
+
+    try:  # final bills become price observations: the price book improves with every wedding
+        learned = learn_prices(wedding_id)
+    except Exception:
+        log.exception("Price learning failed for wedding %s", wedding_id)
+        learned = []
+    return service.complete_wedding(wedding_id) | {"lessons": out.get("lessons"), "learned_prices": learned}
 
 
 class Note(BaseModel):
@@ -248,6 +255,85 @@ def budget_insights():
     except Exception:
         recalled = []  # Hindsight down: keep the lessons computed from past_weddings
     return out | {"lessons": recalled or out["lessons"], "lessons_from": "hindsight" if recalled else "history"}
+
+
+class Wishlist(BaseModel):
+    text: str
+    from_user_id: int | None = None
+    tag: str | None = None  # set when the planner adds one wish by hand: must, want or nice
+
+
+class Adjustment(BaseModel):
+    item_id: str
+    action: str  # keep, swap, drop
+
+
+class RealityApproval(BaseModel):
+    approved_by: str = "planner"
+    client_message: str
+
+
+class FinalBill(BaseModel):
+    actual: int
+
+
+@app.post("/weddings/{wedding_id}/wishlist")
+def add_wishlist(wedding_id: int, w: Wishlist):
+    from agent import reality_agent  # lazy: needs Groq and Hindsight
+
+    if not w.text.strip():
+        raise HTTPException(422, "Wishlist is empty")
+    if w.tag not in (None, "must", "want", "nice"):
+        raise HTTPException(422, "tag must be must, want or nice")
+    if not any(x["id"] == wedding_id for x in service.list_weddings()):
+        raise HTTPException(404, f"Wedding {wedding_id} not found")
+    return reality_agent.intake(wedding_id, w.text, from_user_id=w.from_user_id, tag=w.tag)
+
+
+@app.get("/weddings/{wedding_id}/reality-check")
+def reality_check(wedding_id: int):
+    from agent import reality_agent
+
+    return _act(reality_agent.reality_check, wedding_id)
+
+
+@app.post("/weddings/{wedding_id}/reality-check/adjust")
+def adjust_reality(wedding_id: int, a: Adjustment):
+    from agent import reality_agent
+    from db import reality
+
+    _act(reality.apply_adjustment, wedding_id, a.item_id, a.action)
+    return reality_agent.reality_check(wedding_id)
+
+
+@app.post("/weddings/{wedding_id}/reality-check/approve")
+def approve_reality(wedding_id: int, a: RealityApproval):
+    """Nothing reaches the client before this: the planner's (edited) message goes out now."""
+    from db import reality
+
+    if not a.client_message.strip():
+        raise HTTPException(422, "The client message is empty")
+    out = _act(reality.approve, wedding_id)
+    with database.session() as s:
+        actions._notify_wedding(s, wedding_id, a.client_message.strip())
+    return out
+
+
+@app.post("/wishlist-items/{item_id}/actual")
+def final_bill(item_id: int, b: FinalBill):
+    """The final bill for a wish; wrap-up turns it into a price observation."""
+    from db import reality
+
+    if b.actual <= 0:
+        raise HTTPException(422, "The final bill must be a positive amount in rupees")
+    return _act(reality.set_actual, item_id, b.actual)
+
+
+@app.get("/price-book")
+def price_book():
+    from db import reality
+
+    return reality.price_book()
 
 
 @app.get("/weddings/{wedding_id}/drafts")
