@@ -245,7 +245,9 @@ def price_book() -> dict:
                      "median": e["expected"], "low": e["low"], "high": e["high"], "seen_times": e["seen_times"],
                      "observations": [o.model_dump() for o in obs if o.item_id == it.id],
                      "lookalike": looks[it.id].to_item if it.id in looks else None})
-    return {"items": rows, "quote_gap_pct": quote_gap_pct()}
+    lessons = [{"from": items[f].name, "to": items[l.to_item].name, "evidence": l.evidence}
+               for f, l in looks.items() if f in items and l.to_item in items]
+    return {"items": rows, "quote_gap_pct": quote_gap_pct(), "lessons": lessons}
 
 
 def set_actual(wishlist_item_id: int, actual: int) -> dict:

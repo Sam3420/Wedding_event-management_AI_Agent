@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { get, post } from "./api.js";
 import { BudgetCard, BudgetInsights } from "./budget.jsx";
+import { PriceBook, RealityCheck } from "./reality.jsx";
 import { ChangeLog, Drafts, Knowledge, Lessons, PendingBookings, Priorities, Reminders, VendorNote } from "./panels.jsx";
 
 function CreateWedding({ onCreated }) {
@@ -50,6 +51,8 @@ export default function App() {
   const [insights, setInsights] = useState(null);
   const [lessons, setLessons] = useState([]);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState("overview");
+  const [insightsView, setInsightsView] = useState(false);
 
   const loadWeddings = useCallback(async (pick) => {
     const ws = await get("/weddings");
@@ -95,6 +98,12 @@ export default function App() {
   }
 
   const wedding = weddings.find((w) => w.id === selected);
+  const pick = (w) => {
+    setSelected(w.id);
+    setInsightsView(false);
+    setTab(w.status === "intake" ? "reality" : "overview");
+  };
+  const TABS = [["overview", "Overview"], ["budget", "Budget"], ["reality", "Reality check"], ["memory", "Memory"]];
 
   return (
     <div className="layout">
@@ -103,21 +112,30 @@ export default function App() {
         <ul>
           {weddings.map((w) => (
             <li key={w.id}>
-              <button className={w.id === selected ? "active" : ""} onClick={() => setSelected(w.id)}>
+              <button className={w.id === selected && !insightsView ? "active" : ""} onClick={() => pick(w)}>
                 {w.name}
-                <small>{w.date}</small>
+                <small>{w.date}{w.status !== "active" && ` · ${w.status}`}</small>
               </button>
             </li>
           ))}
         </ul>
+        <button className={`secondary nav ${insightsView ? "active" : ""}`} onClick={() => setInsightsView(true)}>
+          Insights: price book
+        </button>
         <CreateWedding onCreated={(id) => loadWeddings(id)} />
       </aside>
       <main>
-        {wedding && (
+        {insightsView && (
+          <div className="grid">
+            <PriceBook />
+            <BudgetInsights data={insights} />
+          </div>
+        )}
+        {!insightsView && wedding && (
           <header>
             <h1>{wedding.name}</h1>
             <p>
-              {wedding.date} · {wedding.venue} · {wedding.guest_count} guests (planned) ·{" "}
+              {[wedding.date, wedding.venue, `${wedding.guest_count} guests (planned)`].filter(Boolean).join(" · ")} ·{" "}
               <a href={wedding.invite_link}>invite link</a>
             </p>
             <button onClick={() => act(`/weddings/${selected}/checks`)}>Re-run checks</button>
@@ -138,18 +156,37 @@ export default function App() {
           </header>
         )}
         {error && <p className="err" role="alert">{error}</p>}
-        <div className="grid">
-          <BudgetCard b={data.budget} act={act} weddingId={selected} />
-          <Priorities items={data.conflicts} act={act} />
-          <PendingBookings items={data.bookings} act={act} />
-          <Drafts items={data.drafts} act={act} weddingId={selected} />
-          <Reminders items={data.reminders} act={act} weddingId={selected} />
-          <ChangeLog items={data.changes} />
-          <Knowledge items={data.facts} />
-          <VendorNote act={act} weddingId={selected} />
-          <Lessons items={lessons} />
-          <BudgetInsights data={insights} />
-        </div>
+        {!insightsView && wedding && (
+          <>
+            <nav className="tabs" role="tablist">
+              {TABS.map(([key, name]) => (
+                <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "on" : ""} onClick={() => setTab(key)}>
+                  {name}
+                </button>
+              ))}
+            </nav>
+            <div className="grid">
+              {tab === "overview" && (
+                <>
+                  <Priorities items={data.conflicts} act={act} />
+                  <PendingBookings items={data.bookings} act={act} />
+                  <Drafts items={data.drafts} act={act} weddingId={selected} />
+                  <Reminders items={data.reminders} act={act} weddingId={selected} />
+                  <ChangeLog items={data.changes} />
+                  <VendorNote act={act} weddingId={selected} />
+                </>
+              )}
+              {tab === "budget" && <BudgetCard b={data.budget} act={act} weddingId={selected} />}
+              {tab === "reality" && <RealityCheck weddingId={selected} />}
+              {tab === "memory" && (
+                <>
+                  <Knowledge items={data.facts} />
+                  <Lessons items={lessons} />
+                </>
+              )}
+            </div>
+          </>
+        )}
       </main>
     </div>
   );

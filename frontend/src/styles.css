@@ -64,3 +64,36 @@ form.inline input { width: 120px; margin-left: 6px; padding: 5px; border: 1px so
 .bar-track { background: #f0f1f3; border-radius: 4px; height: 12px; }
 .bar { display: block; height: 100%; background: #8a1c4a; border-radius: 0 4px 4px 0; }
 .bar-value { font-variant-numeric: tabular-nums; text-align: right; }
+
+/* tabs and the reality check */
+.tabs { display: flex; gap: 4px; margin-top: 12px; border-bottom: 1px solid #e3e5e8; }
+.tabs button { background: none; color: #57606a; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 12px; }
+.tabs button.on { color: #8a1c4a; border-bottom-color: #8a1c4a; font-weight: 600; }
+aside button.nav { width: 100%; margin-bottom: 16px; }
+aside button.nav.active { background: #fbeff4; }
+.panel.wide { grid-column: 1 / -1; }
+.good { color: #1a7f37; }
+.gapbar { display: grid; gap: 6px; margin: 8px 0; }
+.gap-row { display: grid; grid-template-columns: 110px 1fr 70px; align-items: center; gap: 8px; }
+.gap-row .bar-track { position: relative; height: 16px; display: flex; gap: 2px; }
+.bar.neutral { background: #8c959f; border-radius: 4px 0 0 4px; }
+.bar.reserve { background: repeating-linear-gradient(45deg, #d0d4d9 0 4px, #f0f1f3 4px 8px); border-radius: 0 4px 4px 0; }
+.bar.over { background: #b42318; }
+.bar.under { background: #1a7f37; }
+.whisker { position: absolute; top: 7px; height: 2px; background: #1f2328; }
+table.wishes { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+table.wishes th, table.wishes td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+tr.locked { background: #fafbfc; }
+.tag.must { background: #1f2328; color: #fff; }
+.tag.nice { background: #f0f1f3; color: #57606a; }
+.seg { display: inline-flex; }
+.seg button { background: #fff; color: #1f2328; border: 1px solid #d0d4d9; border-radius: 0; padding: 3px 9px; margin-left: -1px; }
+.seg button:first-child { border-radius: 5px 0 0 5px; }
+.seg button:last-child { border-radius: 0 5px 5px 0; }
+.seg button.on { background: #8a1c4a; color: #fff; border-color: #8a1c4a; }
+.seg button:disabled { opacity: 0.4; cursor: not-allowed; }
+.panel textarea { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #d0d4d9; border-radius: 5px; font: inherit; margin-bottom: 6px; }
+.ranges li { grid-template-columns: 220px 1fr 90px; }
+.ranges .bar-track { position: relative; }
+.ranges .range { position: absolute; top: 0; height: 100%; background: #c98aa5; border-radius: 4px; }
+.ranges .median { position: absolute; top: -2px; width: 2px; height: 16px; background: #1f2328; }
