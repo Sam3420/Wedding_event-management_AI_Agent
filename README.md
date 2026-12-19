@@ -1,156 +1,194 @@
 # Wedding Planner Memory Agent
 
-A Telegram-first memory agent for Indian wedding planners. Customers talk to the bot. The agent stores promises, constraints and changes in Hindsight, bookings and facts in SQLite, and flags conflicts. The planner approves every fix on the dashboard.
+A Telegram agent for Indian wedding planners that remembers every family conversation.
 
-It tackles the three things that derail a wedding: **conflicting instructions** from different family members, **competing priorities** for the same money, and a **budget** built on optimism.
+Families and vendors message the bot. The agent remembers who said what, and when, in [Hindsight](https://github.com/vectorize-io/hindsight), and keeps bookings and numbers in SQLite. It flags problems on a dashboard, where the planner approves every fix.
+
+> **The database guarantees correctness. Hindsight memory is what lets the agent see the argument coming.**
+
+**Read the full write-up:** [Detecting family arguments with Hindsight before the planner does](https://dev.to/samridhi/detecting-family-arguments-with-hindsight-before-the-planner-does-2dp9) (dev.to)
+
+**Contents:** [What it solves](#what-it-solves) · [Architecture](#architecture) · [Getting started](#getting-started) · [How memory is used](#how-hindsight-memory-is-used) · [Budget features](#budget-features) · [Project structure](#project-structure) · [Tests](#tests)
+
+---
+
+## What it solves
+
+| Problem | What goes wrong without memory | What the agent does |
+|---|---|---|
+| **Conflicting instructions** | The bride's mother says "fully vegetarian" in October; the groom's father asks for a non-veg counter in December. A stateless bot says "Sure, noted!" | Recalls the October message, warns the family, and flags a conflict for the planner, quoting who said it and when. |
+| **Broken vendor promises** | The florist promised hydrangeas in a voice note; the invoice months later says lilies. | Checks each vendor message against that vendor's past promises and flags the mismatch. |
+| **Competing priorities and budget** | Guest counts grow, wishlists are priced from quotes, and nobody knows what the family is willing to cut. | Prices changes and wishlists from real past bills, never cuts what the family called non-negotiable, and explains every change. |
+
+## Architecture
 
 ![Architecture](docs/article/architecture.png)
 
-## Screenshots
+1. **Telegram bot:** a family joins with an invite link and chats with the bot.
+2. **LangGraph agent:** reads each message: an update, a question, a booking or a wishlist.
+3. **SQLite:** stores the numbers (guest count, bookings, budget), checked by rules.
+4. **Hindsight:** stores what people said. Each wedding has a private bank, and lessons from finished weddings go into a shared bank.
+5. **React dashboard:** where the planner approves conflicts, bookings, budget plans and drafts. Nothing reaches a family without approval.
 
-**Planner dashboard:** top priorities, pending approvals, drafts and reminders.
-![Planner dashboard](docs/article/dashboard-overview.png)
+---
 
-**What the agent knows:** every remembered fact, with who said it and when.
-![Memory panel](docs/article/memory-panel.png)
+## Getting started
 
-**Wishlist reality check:** the budget gap, a plan that fits, locked must-haves and the evidence for each change.
-![Reality check](docs/article/reality-check.png)
+### Prerequisites
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), running.
+- A Telegram bot token from [@BotFather](https://t.me/BotFather).
+- A [Groq](https://console.groq.com) API key.
 
-**Hindsight memory UI:** the shared lessons learned from past weddings.
-![Hindsight lessons](docs/article/hindsight-lessons.png)
-
-## Getting started (Docker)
-
-**You need:** Docker Desktop running, a Telegram bot token from [@BotFather](https://t.me/BotFather), and a [Groq](https://console.groq.com) API key.
-
+### 1. Configure
 ```bash
 git clone https://github.com/Sam3420/Wedding_event-management_AI_Agent.git
 cd Wedding_event-management_AI_Agent
-cp .env.example .env        # fill in TELEGRAM_BOT_TOKEN, BOT_USERNAME, GROQ_API_KEY
+cp .env.example .env
+```
+
+Fill in `.env`:
+
+| Key | Required | What it is |
+|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | yes | Token from @BotFather |
+| `BOT_USERNAME` | yes | Your bot's username, without the @ |
+| `GROQ_API_KEY` | yes | Groq API key |
+| `PLANNER_CHAT_ID` | no | Your own Telegram ID, so the planner can get reminders |
+| `AGENT_MODEL`, `FAST_MODEL` | no | The Groq models to use |
+
+### 2. Start
+```bash
 docker compose up --build
 ```
 
-Optional `.env` keys: `PLANNER_CHAT_ID` (your Telegram ID, for reminders to the planner), `AGENT_MODEL` and `FAST_MODEL` (Groq models to use).
-
 | Service | URL |
 |---|---|
-| Planner dashboard (React) | http://localhost:5173 |
+| Planner dashboard | http://localhost:5173 |
 | Planner API (FastAPI docs) | http://localhost:8000/docs |
 | Hindsight API / memory UI | http://localhost:8888 / http://localhost:9999 |
 
-On first start the API loads the demo data: the Reddy, Sharma and Iyer weddings.
+The first start loads three demo weddings: Reddy, Sharma and Iyer.
 
-**Join as a family:** copy an invite link from the dashboard ("invite link" in a wedding's header) or from `docker compose logs api`. Open it on your phone, tap **Start**, then message the bot, for example `We are now 280 guests` or `What did the florist promise?`.
+### 3. Try it from Telegram
+Copy a wedding's invite link from the dashboard ("invite link" in its header) or from `docker compose logs api`. Open it on your phone and tap **Start**. Then try:
 
+| Send | What happens |
+|---|---|
+| `We are now 280 guests` | Guest count updated; capacity and catering conflicts appear on the dashboard |
+| `Please add a non-veg counter at the reception` | The bot warns that the bride's mother asked for a vegetarian menu; a conflict appears, marked "found from memory" |
+| `What did the florist promise?` | Answered from memory, with the source and date |
+| `Book Petal Studio on 19 Jan morning` | A pending booking for the planner to approve |
+
+### Reset and stop
 ```bash
 docker compose exec api python -m db.seed   # reset the demo data (prints new invite links)
 docker compose down                         # stop
 docker compose down -v                      # stop and delete all data
 ```
 
-## Run it locally (without Docker)
+<details>
+<summary><b>Run without Docker</b></summary>
+
+Hindsight still runs in Docker. Set `HINDSIGHT_API_URL=http://localhost:8888` in `.env`, then run each line in its own terminal:
 
 ```bash
-docker compose up -d hindsight         # Hindsight still runs in Docker
-# in .env: HINDSIGHT_API_URL=http://localhost:8888
-pip install -r requirements.txt
-python -m db.seed                      # resets wedding.db and prints invite links
-uvicorn api.main:app --port 8000       # planner API
-cd frontend && npm install && npm run dev   # dashboard on :5173
-python -m bot.telegram_bot             # Telegram bot
-pytest                                 # backend tests
-cd frontend && npm test                # dashboard tests
+docker compose up -d hindsight
+pip install -r requirements.txt && python -m db.seed && uvicorn api.main:app --port 8000
+python -m bot.telegram_bot
+cd frontend && npm install && npm run dev
 ```
+</details>
+
+---
 
 ## How Hindsight memory is used
 
-> The database guarantees correctness; Hindsight memory is what makes the agent smart.
+Each wedding gets a private memory bank (`wedding-<id>`). Finished weddings feed a shared bank of lessons (`shared-lessons`), and the planner's price book lives in `planner-lessons`. All three Hindsight operations are used:
 
-Each wedding gets its own private memory bank (`wedding-<id>`), and completed weddings feed one shared bank of lessons (`shared-lessons`). All three Hindsight operations are used:
-
-| Operation | When | What it does for the planner |
+| Operation | When | What it gives the planner |
 |---|---|---|
-| **retain** | Every fact a customer or vendor tells the agent, and every conflict the agent flags (`agent/fact_service.py`, `agent/memory_check.py`) | Builds a timeline of who said what, when and where (chat, voice note, invoice). Facts are queued in an outbox, so nothing is lost if Hindsight is busy. |
-| **recall** | Answering a family's question, checking each new message against memory, drafting messages, and before a booking (`agent/answers.py`, `agent/memory_check.py`, `agent/drafts.py`, `agent/graph.py`) | "What did the florist promise?" is answered with the source and date. A florist invoice listing lilies is caught against a promise made months earlier in a voice note. |
-| **reflect** | Wrapping up a wedding (`agent/memory_service.wrap_up`) | Turns one wedding's memory into general lessons ("Petal Studio substituted lilies despite a written promise"), keeping vendor names and removing family names. Only then is the wedding's private bank deleted. |
+| **retain** | Every fact a family or vendor shares, and every conflict the agent flags (`agent/fact_service.py`, `agent/memory_check.py`) | A timeline of who said what, when, and where (chat, voice note, invoice). Facts wait in an outbox, so nothing is lost if Hindsight is busy. |
+| **recall** | Answering questions, checking each new message, drafting replies, and before bookings (`agent/answers.py`, `agent/memory_check.py`, `agent/drafts.py`, `agent/graph.py`) | Answers that cite their source. An invoice for lilies caught against a hydrangea promise made months earlier. |
+| **reflect** | Wrapping up a wedding (`agent/memory_service.wrap_up`) | General lessons ("Petal Studio substituted lilies despite a written promise"), keeping vendor names and dropping family names. Only then is the wedding's private bank deleted. |
 
-**How the agent improves over time:** lessons from wrapped-up weddings are recalled when a later wedding books the same vendor. The planner sees "Past planning lesson: …" on the pending booking, a warning that wedding's own memory could not have produced.
+**It improves over time.** When a later wedding books the same vendor, the planner sees "lesson from a past wedding" on the pending booking. That wedding's own memory could not have produced that warning.
 
-**Decisions made from memory, not rules:**
-- **Broken promises:** a vendor message or invoice that contradicts what that vendor promised.
-- **Conflicting family instructions:** one relative asks for something another ruled out.
-- **Answers with sources:** replies quote who said it, and when.
+**Isolation.** Bank ids come from code, never from the model, so one family's memory is never searched for another.
 
-Everything memory finds lands on the dashboard for the planner to approve; nothing is sent without approval.
+---
 
-## How memory drives the budget
+## Budget features
 
-Numbers are always computed in code (`db/budget.py`, ported from
-`data/seed/budget/reference_math.py`). Memory decides what may be cut, and the LLM
-only explains the result.
+Numbers are always computed in code. Memory decides what may change, and the LLM only explains the result. Every ₹ figure in its text is checked against the computed numbers, and if one doesn't match, a template is used instead.
 
-| Memory | Stored | Recalled when |
+### Guest-count changes
+A confirmed "we are now 280 guests" is priced in code (catering, invitations, rooms, hall upgrade), in `db/budget.py`. Categories the family called non-negotiable are never cut. Code then picks the smallest set of cuts, and the LLM writes an explanation of at most 80 words that cites who said what. The proposal waits for the planner's approval.
+
+<details>
+<summary>What memory contributes</summary>
+
+| Memory | Stored | Used when |
 |---|---|---|
-| Budget priorities ("food is non-negotiable", "decor can be simpler") | retained in the wedding's bank, mirrored as `budget_priority` facts with who said it and when | a guest-count change or a "where can we save?" request; non-negotiable categories are never cut |
-| Add-ons and who asked for them (LED wall, Arjun, 10 Sep) | wedding bank + `budget_items` | a cut touches that item, so it needs that person's OK |
-| Tentative guest counts ("maybe 300", or a cousin who can't confirm) | stored as a request only | shown on the budget card; the guest count never changes |
-| Lessons from past weddings (logistics runs ~32% over after a late guest change) | `planner-lessons` bank (planner only, never in customer replies) | one line added to each proposal and the insights panel; computed from `past_weddings` if Hindsight is down |
-
-Flow: a confirmed "we are now 280 guests" → code prices it (catering, invitations,
-rooms, hall upgrade) → remembered priorities block categories → code picks the
-smallest set of pre-priced cuts → the LLM writes ≤ 80 words citing who said what.
-Every ₹ figure in that text is checked against the numbers code produced; an
-invented one falls back to a template. The proposal stays pending until the
-planner approves it on the dashboard.
+| Budget priorities ("food is non-negotiable") | Wedding bank + `budget_priority` facts | A guest change or a "where can we save?" request |
+| Add-ons and who asked for them (LED wall, Arjun, 10 Sep) | Wedding bank + `budget_items` | A cut touches that item, so it needs that person's OK |
+| Tentative guest counts ("maybe 300") | Stored as a request only | Shown on the budget card; the guest count doesn't change |
+| Lessons from past weddings (logistics runs ~32% over after a late change) | `planner-lessons` | One line on each proposal and in Insights |
+</details>
 
 ### Wishlist reality check
+A couple's mood board ("fresh flower mandap, crystal chandeliers, a Goa shoot…") is priced from what each item actually cost at past weddings, then fitted to their budget with the fewest changes. The planner reviews and edits the plan, then approves it before it is sent.
+- **Must-haves** are never changed. Nice-to-haves may be dropped; everything else may only be swapped for a cheaper look-alike.
+- **Every swap** cites evidence from a past wedding.
+- **A wish with no price-book match** is shown as "needs a quote" and left out of the total.
+- **Each wrap-up adds** the wedding's final bills to the price book, so the next estimate is sharper.
 
-A couple's mood board ("fresh flower mandap, crystal chandeliers, a Goa shoot…")
-is priced from what each item **actually** cost at the planner's past weddings,
-then fitted to their budget with the fewest changes. The Reality check tab shows
-the gap, the proposed changes with evidence, and a client message the planner
-edits and approves.
+<details>
+<summary>What memory contributes</summary>
 
 | Memory | Stored | Used for |
 |---|---|---|
-| What each item actually cost (21 items, 6 past weddings) | `price_observations` for exact numbers; one summary per item in `planner-lessons` | the estimate: median of past final bills, × guests for per-guest items |
-| Cheaper look-alikes that worked ("fairy lights looked very close in photos") | `lookalikes` + `planner-lessons` | the swaps the plan may use, each cited as evidence |
-| The client's must-haves and nice-to-haves, with who said them and when | the wedding's bank, mirrored as `wish_priority` facts | must-haves are never changed; nice-to-haves may be dropped; the rest only swapped |
-| Quotes run ~8% below final bills; keep a 5% reserve | `planner-lessons`, `planner_settings` | why prices come from actuals, and the reserve |
+| What each item actually cost (21 items, 6 past weddings) | `price_observations` + `planner-lessons` | The estimate: median of past bills, × guests for per-guest items |
+| Cheaper look-alikes that worked | `lookalikes` + `planner-lessons` | The swaps, each cited as evidence |
+| The client's must-haves and nice-to-haves | Wedding bank + `wish_priority` facts | Which items the plan may touch |
+| Quotes run ~8% below final bills; keep a 5% reserve | `planner-lessons`, `planner_settings` | Why prices come from actual bills, and the reserve |
+</details>
 
-The LLM only splits the message into wishes, picks a price-book item id for each
-from a fixed list (after recalling `planner-lessons`), and writes the planner
-summary and client draft. It never prices anything: every ₹ figure in its text
-must appear in the numbers `db/reality.py` produced, or a template is used.
-A wish with no price-book match is shown as "needs a quote" and left out of the total.
+---
 
-**It gets better with every wedding.** On wrap-up, each wish the wedding bought
-with a recorded final bill (`POST /wishlist-items/{id}/actual`) becomes a new
-`price_observations` row, and the item's updated summary is retained in
-`planner-lessons`. The next couple's estimate uses it. The Insights page shows
-the price book this builds.
-
-## How it is built
+## Project structure
 
 | Folder | What it does |
 |---|---|
-| `bot/`, `agent/` | Telegram handlers, message classifier, fact extraction, Hindsight memory, drafts, wrap-up |
-| `db/` | SQLModel tables, booking service with a DB-level slot lock, fact dedup and change detection, seed data |
-| `conflicts/` | Rule-based conflict checks and priority score (`engine.py`); planner approve/reject actions (`actions.py`) |
+| `bot/` | Telegram handlers |
+| `agent/` | LangGraph agent, message classifier, fact extraction, Hindsight memory, memory checks, drafts, wrap-up |
+| `db/` | SQLModel tables, bookings, facts, budget and reality-check services, seed data |
+| `conflicts/` | Rule-based conflict checks and priority score (`engine.py`); approve and reject actions (`actions.py`) |
 | `api/` | FastAPI layer the dashboard calls |
-| `frontend/` | React dashboard: per-wedding tabs (Overview, Budget, Reality check, Memory) and an Insights price-book page. `npm test` runs the Vitest suite |
-| `shared/` | Contracts between the two halves, and config |
+| `frontend/` | React dashboard: per-wedding tabs (Overview, Budget, Reality check, Memory) and the Insights price-book page |
+| `shared/` | Contracts and config |
 
-### Guarantees in the database layer
-- **No double booking.** A partial unique index on `bookings(resource_id, date, slot)` covers pending and confirmed rows. A second request for the same slot is saved as `waitlisted` and gets the 2 nearest free alternatives.
-- **No duplicate facts.** Each fact is normalised to (entity, attribute, value) and hashed. A partial unique index on `(wedding_id, hash)` covers live facts.
-- **Changes keep history.** A new value for `guest_count`, `venue`, `budget`, `date` or `menu` supersedes the old row (`superseded_by`) and re-runs the conflict checks.
-- **Conflicts the engine detects:** venue capacity exceeded, caterer plates short, over-ordering, a vendor booked by two weddings on the same day, and an invoice that breaks a stored promise or constraint. Score = impact × 100 / days to the event.
+<details>
+<summary><b>Guarantees in the database layer</b></summary>
+
+- **No double booking.** A partial unique index on `bookings(resource_id, date, slot)` covers pending and confirmed rows. A second request for a taken slot is waitlisted and gets the 2 nearest free alternatives.
+- **No duplicate facts.** Each fact is normalised to (entity, attribute, value) and hashed, with a unique index on live facts.
+- **Changes keep history.** A new guest count, venue, budget, date or menu supersedes the old row and re-runs the conflict checks.
+- **Conflicts detected:**
+  - venue capacity exceeded;
+  - caterer plates short;
+  - over-ordering;
+  - a vendor double-booked across weddings;
+  - an invoice that breaks a stored promise.
+
+  Score = impact × 100 / days to the event.
 - **Human control.** Only `conflicts/actions.py` confirms bookings or applies a fix, and only when the planner clicks Approve.
+</details>
 
 ## Tests
 
-`pytest` runs `tests/` only: slot clashes, duplicate facts, change detection with capacity and catering conflicts, isolation between weddings, drafts, reminders, wrap-up, and the LangGraph agent routing. Groq, Hindsight and Telegram are faked, so no keys are needed.
+```bash
+pytest                       # backend: slot clashes, duplicates, change detection, isolation, drafts, reminders, wrap-up, agent routing
+cd frontend && npm test      # dashboard (Vitest)
+```
 
-`cd frontend && npm test` runs the dashboard tests (Vitest).
+Groq, Hindsight and Telegram are faked, so the tests need no API keys.
