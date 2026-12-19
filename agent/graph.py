@@ -5,6 +5,7 @@ A message like "what did the florist promise? also we're 300 guests now" runs
 """
 
 import logging
+import re
 from datetime import date
 from typing import TypedDict
 from agent.memory_service import recall_lessons
@@ -27,11 +28,32 @@ class AgentState(TypedDict, total=False):
     text: str
     source: str
     intents: list[str]
+    history: list[dict]  # recent turns of this chat, oldest first: {"role", "text"}
     reply: str
 
 
+HISTORY_TURNS = 6  # 3 back-and-forths
+HISTORY_CHARS = 160  # per message, to keep Groq tokens low
+
+# whole message is only a greeting or thanks: answer without an LLM call
+SMALL_TALK = re.compile(
+    r"^\W*(hi+|hello|hey+|hii+|namaste|good (morning|afternoon|evening|night)|"
+    r"(thanks|thank you|thank u|thx|ty)( (so|very) much)?|ok(ay)?|cool|great)"
+    r"( there| ji| everyone)?\W*$", re.IGNORECASE)
+THANKS = re.compile(r"\b(thanks|thank|thx|ty)\b", re.IGNORECASE)
+ASKED_FOR_BOOKING_DETAILS = "To book, please tell me"
+
+
+def history_text(state: AgentState) -> str:
+    return "\n".join(
+        f"{'Customer' if m['role'] == 'customer' else 'Assistant'}: {m['text'][:HISTORY_CHARS]}"
+        for m in state.get("history") or [])
+
+
 def classify(state: AgentState) -> dict:
-    found = classify_message(state["text"])
+    if SMALL_TALK.match(state["text"]):
+        return {"intents": ["greeting"]}
+    found = classify_message(state["text"], history_text(state))
     found = [found] if isinstance(found, str) else list(found)
     # faq and unclear messages are answered from the wedding records like any question
     intents = ["question" if i in ("faq", "other") else i for i in found]
@@ -47,10 +69,17 @@ def booking(state: AgentState) -> dict:
     except Exception:
         log.exception("Shared lesson recall failed during booking")
 
+    text = state["text"]
+    history = state.get("history") or []
+    # "evening" answering "To book, please tell me ...": add the request it completes
+    if len(history) >= 2 and history[-1]["role"] == "assistant" \
+            and history[-1]["text"].startswith(ASKED_FOR_BOOKING_DETAILS):
+        text = f"{history[-2]['text']} {text}"
+
     return {
         "reply": service.handle_booking_message(
             state["chat_id"],
-            state["text"],
+            text,
             lesson_warning=warning,
         )
     }
@@ -81,12 +110,14 @@ def update(state: AgentState) -> dict:
 
 def question(state: AgentState) -> dict:
     fact_service.sync_pending_memories(state["wedding_id"])  # seeded or earlier facts not yet in Hindsight
-    answer = answers.answer_question(state["wedding_id"], state["text"])
+    answer = answers.answer_question(state["wedding_id"], state["text"], history_text(state))
     before = state.get("reply")  # set when an update ran first in the same message
     return {"reply": f"{before}\n\n{answer}" if before else answer}
 
 
 def greeting(state: AgentState) -> dict:
+    if THANKS.search(state["text"]):
+        return {"reply": "You're welcome! Just message me if you need anything else."}
     return {"reply": f"Hello! I'm here to help with {state['wedding_name']}. "
                      "You can share updates, ask questions or request bookings."}
 
@@ -136,8 +167,21 @@ agent_graph = build_graph()
 
 
 def run_agent(state: AgentState) -> str:
+    wid, chat = state.get("wedding_id"), state.get("chat_id")
+    if wid and chat and "history" not in state:
+        try:
+            state = state | {"history": service.recent_chat(wid, chat, HISTORY_TURNS)}
+        except Exception:
+            log.exception("Could not load chat history")
     try:
-        return agent_graph.invoke(state).get("reply") or FALLBACK
+        reply = agent_graph.invoke(state).get("reply") or FALLBACK
     except Exception:
         log.exception("Agent run failed")
-        return FALLBACK
+        reply = FALLBACK
+    if wid and chat:
+        try:  # history is a nice-to-have: never lose the reply over it
+            service.add_chat_message(wid, chat, "customer", state["text"])
+            service.add_chat_message(wid, chat, "assistant", reply)
+        except Exception:
+            log.exception("Could not save chat history")
+    return reply

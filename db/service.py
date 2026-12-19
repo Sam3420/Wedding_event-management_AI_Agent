@@ -12,7 +12,7 @@ from sqlalchemy import delete, func
 
 from db import database
 from db.models import (
-    Booking, BookingLessonWarning, ConflictRow, Customer, Draft, Fact,
+    Booking, BookingLessonWarning, ChatMessage, ConflictRow, Customer, Draft, Fact,
     MemoryOutbox, Reminder, ReminderDelivery, DraftDelivery, Resource, Wedding,
 )
 from shared import contracts as c
@@ -434,6 +434,23 @@ def top_conflicts(wedding_id: int | None = None, n: int = 3) -> list[dict]:
         return [r.model_dump() for r in s.exec(q.order_by(ConflictRow.score.desc()).limit(n))]
 
 
+# ---------- chat history ----------
+
+def add_chat_message(wedding_id: int, chat_id: int, role: str, text: str) -> None:
+    with database.session() as s:
+        s.add(ChatMessage(wedding_id=wedding_id, chat_id=chat_id, role=role, text=text))
+        s.commit()
+
+
+def recent_chat(wedding_id: int, chat_id: int, n: int = 6) -> list[dict]:
+    """The last n messages of this chat in this wedding, oldest first."""
+    with database.session() as s:
+        q = (select(ChatMessage)
+             .where(ChatMessage.wedding_id == wedding_id, ChatMessage.chat_id == chat_id)
+             .order_by(ChatMessage.id.desc()).limit(n))
+        return [{"role": m.role, "text": m.text} for m in reversed(s.exec(q).all())]
+
+
 def complete_wedding(wedding_id: int) -> dict:
     """Anonymise private wedding data while preserving booking history."""
     with database.session() as s:
@@ -463,6 +480,7 @@ def complete_wedding(wedding_id: int) -> dict:
             ConflictRow,
             MemoryOutbox,
             BookingLessonWarning,
+            ChatMessage,
         ):
             s.exec(
                 delete(model).where(model.wedding_id == wedding_id)

@@ -36,11 +36,15 @@ Examples:
 "Book Banjara Hall on 14 Jan evening" -> {"intents": ["booking"]}
 "Hello!" -> {"intents": ["greeting"]}
 
+If a recent conversation is given, classify only the new message, but use the
+conversation to understand short follow-ups: "evening" after the assistant asked
+for a booking slot is booking; "and the caterer?" after a question is question.
+
 Return only JSON: {"intents": ["..."]}
 """
 
 
-def classify_message(text: str) -> list[str]:
+def classify_message(text: str, history: str = "") -> list[str]:
     """Every intent in the message, e.g. ["update", "question"]; ["other"] when unsure."""
     if not text or not text.strip():
         return ["other"]
@@ -56,7 +60,9 @@ def classify_message(text: str) -> list[str]:
             model="openai/gpt-oss-120b",
             messages=[
                 {"role": "system", "content": PROMPT},
-                {"role": "user", "content": text.strip()},
+                {"role": "user", "content": (
+                    f"Recent conversation:\n{history}\n\nNew message: {text.strip()}"
+                    if history else text.strip())},
             ],
             temperature=0,
             response_format={"type": "json_object"},

@@ -164,3 +164,13 @@ class DraftDelivery(SQLModel, table=True):
     chat_id: int
     status: str = "pending"  # pending, sent
     sent_at: datetime | None = None
+
+class ChatMessage(SQLModel, table=True):
+    """Recent Telegram turns, so follow-ups like "evening" or "and the caterer?" make sense."""
+    __tablename__ = "chat_messages"
+    id: int | None = Field(default=None, primary_key=True)
+    wedding_id: int = Field(foreign_key="weddings.id", index=True)
+    chat_id: int = Field(index=True)
+    role: str  # customer, assistant
+    text: str
+    created_at: datetime = Field(default_factory=_now)

@@ -23,6 +23,8 @@ Use ONLY the wedding records below. Never invent names, dates, prices or promise
 - When you state a promise or decision, say who made it and when, if the record says so.
 - If the records answer only part of the question, answer that part and say the
   planner will confirm the rest.
+- The recent conversation only tells you what the question refers to
+  (e.g. "and when was that?"); it is not a source of facts.
 - If they don't answer it at all, reply exactly: "{no_memory}"
 """.format(no_memory=NO_MEMORY)
 
@@ -61,7 +63,7 @@ def wedding_context(wedding_id: int, question: str) -> str:
     return "\n\n".join(parts)
 
 
-def answer_question(wedding_id: int, question: str) -> str:
+def answer_question(wedding_id: int, question: str, history: str = "") -> str:
     context = wedding_context(wedding_id, question)
     if not context:
         return NO_MEMORY
@@ -71,7 +73,8 @@ def answer_question(wedding_id: int, question: str) -> str:
         model="openai/gpt-oss-120b",
         messages=[
             {"role": "system", "content": ANSWER_PROMPT},
-            {"role": "user", "content": f"Question: {question}\n\nWedding records:\n{context}"},
+            {"role": "user", "content": (f"Recent conversation:\n{history}\n\n" if history else "")
+                + f"Question: {question}\n\nWedding records:\n{context}"},
         ],
         temperature=0.2,
     )

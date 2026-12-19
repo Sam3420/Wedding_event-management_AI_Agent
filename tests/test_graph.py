@@ -7,11 +7,11 @@ from db import service
 @pytest.fixture
 def state(reddy):
     service.register_customer(reddy.invite_code, 111)
-    return {"wedding_id": reddy.id, "wedding_name": reddy.name, "chat_id": 111, "text": "hi"}
+    return {"wedding_id": reddy.id, "wedding_name": reddy.name, "chat_id": 111, "text": "a message for the agent"}
 
 
 def route(monkeypatch, category):
-    monkeypatch.setattr(graph, "classify_message", lambda text: category)
+    monkeypatch.setattr(graph, "classify_message", lambda text, history="": category)
 
 
 def test_booking_goes_to_db(monkeypatch, state):
@@ -95,7 +95,7 @@ def test_update_and_question_in_one_message(monkeypatch, state):
     route(monkeypatch, ["question", "update"])
     monkeypatch.setattr(fact_service, "process_message", lambda *a: order.append("update") or [
         {"attribute": "guest_count", "value": "300", "status": "changed", "previous_value": "280"}])
-    monkeypatch.setattr(answers, "answer_question", lambda wid, q: order.append("answer") or "Hydrangeas.")
+    monkeypatch.setattr(answers, "answer_question", lambda wid, q, history="": order.append("answer") or "Hydrangeas.")
     reply = graph.run_agent(state)
     assert order == ["update", "answer"]
     assert reply.startswith("Got it, I've updated the guest count from 280 to 300")
@@ -105,7 +105,7 @@ def test_update_and_question_in_one_message(monkeypatch, state):
 @pytest.mark.parametrize("intents", [["question"], ["faq"], ["other"], "faq", []])
 def test_questions_faq_and_unclear_all_get_an_answer(monkeypatch, state, intents):
     route(monkeypatch, intents)
-    monkeypatch.setattr(answers, "answer_question", lambda wid, q: "Hydrangeas, per the florist.")
+    monkeypatch.setattr(answers, "answer_question", lambda wid, q, history="": "Hydrangeas, per the florist.")
     assert graph.run_agent(state) == "Hydrangeas, per the florist."
 
 
@@ -119,7 +119,7 @@ def test_failures_never_go_silent(monkeypatch, state):
     monkeypatch.setattr(answers, "answer_question", lambda *a: 1 / 0)
     assert graph.run_agent(state) == graph.FALLBACK
 
-    def boom(text):
+    def boom(text, history=""):
         raise RuntimeError("groq down")
 
     monkeypatch.setattr(graph, "classify_message", boom)  # classifier down: still tries to answer
@@ -143,7 +143,7 @@ def test_question_syncs_pending_memories_first(monkeypatch, state):
     route(monkeypatch, "question")
     stored = []
     monkeypatch.setattr(fact_service, "remember", lambda **kw: stored.append(kw["text"]))
-    monkeypatch.setattr(answers, "answer_question", lambda wid, q: f"answered after {len(stored)} sync")
+    monkeypatch.setattr(answers, "answer_question", lambda wid, q, history="": f"answered after {len(stored)} sync")
     service.record_fact(state["wedding_id"], "Petal Studio", "promise", "Hydrangeas, no lilies", "voice note")
     assert graph.run_agent(state) == "answered after 1 sync"
     assert "Hydrangeas, no lilies" in stored[0]
@@ -160,6 +160,6 @@ def test_question_answers_even_if_sync_fails(monkeypatch, state):
         raise RuntimeError("hindsight down")
 
     monkeypatch.setattr(fact_service, "remember", down)
-    monkeypatch.setattr(answers, "answer_question", lambda wid, q: "still answered")
+    monkeypatch.setattr(answers, "answer_question", lambda wid, q, history="": "still answered")
     service.record_fact(state["wedding_id"], "bride", "constraint", "No lilies", "chat")
     assert graph.run_agent(state) == "still answered"
