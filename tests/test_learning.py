@@ -25,7 +25,7 @@ def test_booking_gets_only_the_lesson_about_that_vendor(reddy):
     service.handle_booking_message(111, "Book Petal Studio on 19 Jan morning", lesson_warning=LESSONS)
     service.handle_booking_message(111, "Book Banjara Hall on 19 Jan morning", lesson_warning=LESSONS)
     by_name = {b["resource"]: b["lesson_warning"] for b in service.bookings(reddy.id, "pending")}
-    assert by_name["Petal Studio"].startswith("- Petal Studio substituted lilies")
+    assert by_name["Petal Studio"].startswith("Petal Studio substituted lilies")
     assert "caterers" not in by_name["Petal Studio"]
     assert by_name["Banjara Hall"] is None
 
@@ -93,6 +93,12 @@ def test_lesson_about_vendor_type_when_name_is_missing():
     from db.service import _lessons_about
 
     lessons = "- A florist invoiced lilies despite promising hydrangeas.\n- Book caterers early."
-    assert _lessons_about("Petal Studio", lessons, "florist") == "- A florist invoiced lilies despite promising hydrangeas."
-    assert _lessons_about("Petal Studio", "- Petal Studio was late.\n- A florist was rude.", "florist") == "- Petal Studio was late."
+    assert _lessons_about("Petal Studio", lessons, "florist") == "A florist invoiced lilies despite promising hydrangeas."
+    assert _lessons_about("Petal Studio", "- Petal Studio was late.\n- A florist was rude.", "florist") == "Petal Studio was late."
     assert _lessons_about("Lens & Light", lessons, "photographer") == ""
+
+
+def test_lesson_lines_are_cleaned():
+    raw = ("- - Petal Studio invoiced lilies.\n"
+           "- Plan backups. (Anonymised lessons from a completed wedding, 2026-12-19T08:51:35+00:00)")
+    assert service.lesson_lines(raw) == ["Petal Studio invoiced lilies.", "Plan backups."]

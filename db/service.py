@@ -231,12 +231,23 @@ def _find_resource(names: list[str], text: str) -> str | None:
     return max(hits)[2] if hits else None
 
 
+def lesson_lines(text: str) -> list[str]:
+    """Recalled lessons as clean lines: no bullet marks, no Hindsight context/timestamp suffix."""
+    out = []
+    for line in text.splitlines():
+        line = re.sub(r"\s*\((Source: )?Anonymised lessons from a completed wedding[^)]*\)\s*$", "", line)
+        line = re.sub(r"^[-*•\s]+", "", line).strip()
+        if line:
+            out.append(line)
+    return out
+
+
 def _lessons_about(resource: str, lessons: str, rtype: str | None = None) -> str:
     """Lesson lines that name this resource; failing that, ones about its type ("florist").
 
     An unrelated lesson is noise, so anything else is dropped.
     """
-    lines = [l for l in lessons.splitlines() if l.strip()]
+    lines = lesson_lines(lessons)
     full = _name_key(resource)
     first = full.split()[0]
     named = [l for l in lines

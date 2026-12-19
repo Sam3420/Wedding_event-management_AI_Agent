@@ -201,7 +201,7 @@ def lessons():
         text = memory_text(recall_lessons("vendor reliability, scheduling and planning lessons"))
     except Exception:
         return []  # no wedding wrapped up yet, or Hindsight is down
-    return [line.lstrip("- ").strip() for line in text.splitlines() if line.strip()]
+    return service.lesson_lines(text)
 
 
 @app.get("/weddings/{wedding_id}/drafts")
