@@ -42,6 +42,7 @@ SMALL_TALK = re.compile(
     r"( there| ji| everyone)?\W*$", re.IGNORECASE)
 THANKS = re.compile(r"\b(thanks|thank|thx|ty)\b", re.IGNORECASE)
 ASKED_FOR_BOOKING_DETAILS = "To book, please tell me"
+BOOKING_WORDS = re.compile(r"\b(book|booking|reserve|reservation|slot|cancel|reschedule)\b", re.IGNORECASE)
 
 
 def history_text(state: AgentState) -> str:
@@ -79,6 +80,9 @@ def booking(state: AgentState) -> dict:
         parts.insert(0, history[i - 1]["text"])
         i -= 2
     text = " ".join(parts)
+    if len(parts) == 1 and not BOOKING_WORDS.search(text) and not service.mentions_booking_detail(
+            state["chat_id"], text):
+        return update(state)  # the classifier called it a booking, but nothing in it is bookable
 
     return {
         "reply": service.handle_booking_message(

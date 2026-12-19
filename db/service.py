@@ -239,6 +239,17 @@ def _lessons_about(resource: str, lessons: str) -> str:
                      if full in _name_key(line) or (len(first) >= 4 and f" {first} " in _name_key(line)))
 
 
+def mentions_booking_detail(chat_id: int, text: str) -> bool:
+    """True if the text names a resource, a date or a slot, i.e. it could be part of a booking."""
+    wedding = get_wedding_for_chat(chat_id)
+    with database.session() as s:
+        names = [r.name for r in s.exec(select(Resource))]
+    wd = (wedding.date if wedding else None) or Date.today()
+    low = text.lower()
+    return bool(_find_resource(names, text) or _parse_date(text, wd.year, wd.month)
+                or any(sl in low for sl in SLOTS))
+
+
 def handle_booking_message(
     chat_id: int,
     text: str,

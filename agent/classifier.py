@@ -20,7 +20,8 @@ PROMPT = """
 You read messages a family sends to their Indian wedding-planning assistant
 and list every intent the message contains. One message can have several.
 
-- booking: asks to book, change or cancel a venue, vendor, room or slot.
+- booking: asks to reserve, move or cancel a specific venue, vendor or time slot
+  on a date. Asking for changes to food, decor or arrangements is NOT booking.
 - update: shares new information to remember: a preference, decision,
   constraint, promise, or a change such as a new guest count.
 - question: asks anything about the wedding: timings, venue, dress code,
@@ -34,6 +35,7 @@ Examples:
 "How many guests do we have?" -> {"intents": ["question"]}
 "We want marigolds instead of roses" -> {"intents": ["update"]}
 "Book Banjara Hall on 14 Jan evening" -> {"intents": ["booking"]}
+"Please add a non-veg counter at the reception" -> {"intents": ["update"]}
 "Hello!" -> {"intents": ["greeting"]}
 
 If a recent conversation is given, classify only the new message, but use the

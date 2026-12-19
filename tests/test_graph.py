@@ -30,7 +30,7 @@ def test_booking_goes_to_db(monkeypatch, state):
 
     monkeypatch.setattr(service, "handle_booking_message", fake_booking)
 
-    assert graph.run_agent(state) == "booked for 111"
+    assert graph.run_agent(state | {"text": "book it"}) == "booked for 111"
     assert received["chat"] == 111
     assert received["warning"] == (
         "A previous florist missed the delivery deadline."
@@ -76,7 +76,7 @@ def test_booking_continues_when_shared_memory_is_unavailable(
     monkeypatch.setattr(graph, "recall_lessons", recall_fails)
     monkeypatch.setattr(service, "handle_booking_message", fake_booking)
 
-    assert graph.run_agent(state) == "booking saved"
+    assert graph.run_agent(state | {"text": "book it"}) == "booking saved"
     assert received["warning"] is None
 
 def test_update_reports_change(monkeypatch, state):

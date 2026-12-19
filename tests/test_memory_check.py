@@ -69,3 +69,15 @@ def test_update_reply_flags_family_conflict(monkeypatch, reddy):
                              "text": "Please add a non-veg counter"})
     assert reply.startswith("Noted: menu, non-veg counter.")
     assert "Heads up: The bride's mother asked for a fully vegetarian menu" in reply
+
+
+def test_misclassified_booking_falls_back_to_update(monkeypatch, reddy):
+    service.register_customer(reddy.invite_code, 111)
+    monkeypatch.setattr(graph, "classify_message", lambda text, history="": ["booking"])
+    monkeypatch.setattr(fact_service, "process_message", lambda *a: [
+        {"attribute": "menu", "value": "non-veg counter", "status": "new", "previous_value": None}])
+    monkeypatch.setattr(memory_check, "review", lambda *a: [])
+    st = {"wedding_id": reddy.id, "wedding_name": reddy.name, "chat_id": 111}
+    assert graph.run_agent(st | {"text": "Please add a non-veg counter at the reception"}).startswith("Noted: menu")
+    # real booking wording still asks for the missing details
+    assert graph.run_agent(st | {"text": "I want to book a hall"}).startswith(graph.ASKED_FOR_BOOKING_DETAILS)
