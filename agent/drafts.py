@@ -1,7 +1,7 @@
 import logging
 
 from groq import Groq
-from shared.config import GROQ_API_KEY
+from shared.config import AGENT_MODEL, GROQ_API_KEY
 from agent.answers import memory_text
 from agent.memory_service import recall_for, recall_lessons
 from agent.prompts import DRAFT_SYSTEM_PROMPT
@@ -31,7 +31,8 @@ def generate_draft(
 
     client = Groq(api_key=GROQ_API_KEY)
     response = client.chat.completions.create(
-        model="openai/gpt-oss-120b",
+        model=AGENT_MODEL,
+        reasoning_effort="low",  # gpt-oss: reasoning tokens count toward the 8k/min limit
         messages=[
             {"role": "system", "content": DRAFT_SYSTEM_PROMPT},
             {

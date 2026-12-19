@@ -3,7 +3,7 @@ import json
 import logging
 
 from groq import Groq
-from shared.config import GROQ_API_KEY
+from shared.config import FAST_MODEL, GROQ_API_KEY
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +59,9 @@ def classify_message(text: str, history: str = "") -> list[str]:
         client = Groq(api_key=GROQ_API_KEY)
 
         response = client.chat.completions.create(
-            model="openai/gpt-oss-120b",
+            model=FAST_MODEL,
+            reasoning_effort="none",  # qwen: answer straight away, no thinking tokens
+            max_tokens=60,
             messages=[
                 {"role": "system", "content": PROMPT},
                 {"role": "user", "content": (

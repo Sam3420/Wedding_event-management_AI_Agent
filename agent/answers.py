@@ -7,7 +7,7 @@ from groq import Groq
 
 from agent.memory_service import recall_for
 from db import service
-from shared.config import GROQ_API_KEY
+from shared.config import AGENT_MODEL, GROQ_API_KEY
 
 log = logging.getLogger(__name__)
 
@@ -70,7 +70,8 @@ def answer_question(wedding_id: int, question: str, history: str = "") -> str:
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is missing")
     response = Groq(api_key=GROQ_API_KEY).chat.completions.create(
-        model="openai/gpt-oss-120b",
+        model=AGENT_MODEL,
+        reasoning_effort="low",  # gpt-oss: reasoning tokens count toward the 8k/min limit
         messages=[
             {"role": "system", "content": ANSWER_PROMPT},
             {"role": "user", "content": (f"Recent conversation:\n{history}\n\n" if history else "")

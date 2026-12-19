@@ -13,7 +13,7 @@ from groq import Groq
 from agent.answers import memory_text
 from agent.memory_service import recall_for, remember
 from db import service
-from shared.config import GROQ_API_KEY
+from shared.config import AGENT_MODEL, GROQ_API_KEY
 
 log = logging.getLogger(__name__)
 
@@ -63,7 +63,8 @@ def review(wedding_id: int, text: str, source: str) -> list[dict]:
         if not records or not GROQ_API_KEY:
             return []
         response = Groq(api_key=GROQ_API_KEY).chat.completions.create(
-            model="openai/gpt-oss-120b",
+            model=AGENT_MODEL,
+            reasoning_effort="low",  # gpt-oss: reasoning tokens count toward the 8k/min limit
             messages=[{"role": "system", "content": PROMPT},
                       {"role": "user", "content": f"New message (from {source}):\n{text}\n\n{records}"}],
             temperature=0,

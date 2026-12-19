@@ -8,6 +8,17 @@ services:
       HINDSIGHT_API_LLM_API_KEY: ${GROQ_API_KEY}
       HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_LLM_MODEL:-openai/gpt-oss-20b}
       HINDSIGHT_API_LLM_GROQ_SERVICE_TIER: "on_demand"
+      # Token budget for Groq's free tier (8k tokens/min, 100 requests/day per model):
+      # our agent already extracts facts, so retain stores them as-is with no LLM call
+      HINDSIGHT_API_RETAIN_EXTRACTION_MODE: chunks
+      # no background LLM work eating the per-minute budget
+      HINDSIGHT_API_ENABLE_OBSERVATIONS: "false"
+      HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION: "false"
+      # reflect (wedding wrap-up) is the only Hindsight LLM call left: keep it small
+      HINDSIGHT_API_LLM_REASONING_EFFORT: low
+      HINDSIGHT_API_REFLECT_MAX_ITERATIONS: "3"
+      HINDSIGHT_API_REFLECT_MAX_CONTEXT_TOKENS: "3000"
+      HINDSIGHT_API_REFLECT_MAX_COMPLETION_TOKENS: "1200"
     volumes: ["hindsight-data:/home/hindsight/.pg0"]
 
   api:

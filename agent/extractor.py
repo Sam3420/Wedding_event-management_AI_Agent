@@ -3,7 +3,7 @@ import json
 import logging
 
 from groq import Groq
-from shared.config import GROQ_API_KEY
+from shared.config import AGENT_MODEL, GROQ_API_KEY
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +72,8 @@ def extract_facts(text: str, wedding_name: str) -> list[dict]:
         client = Groq(api_key=GROQ_API_KEY)
 
         response = client.chat.completions.create(
-            model="openai/gpt-oss-120b",
+            model=AGENT_MODEL,
+            reasoning_effort="low",  # gpt-oss: reasoning tokens count toward the 8k/min limit
             messages=[
                 {
                     "role": "system",

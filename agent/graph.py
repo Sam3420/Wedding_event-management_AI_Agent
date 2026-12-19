@@ -18,6 +18,9 @@ from db import service
 
 log = logging.getLogger(__name__)
 
+# conflicts/engine.py already checks these against bookings; no need to spend an LLM call
+RULE_CHECKED = {"guest_count", "budget", "date"}
+
 FALLBACK = "Sorry, I couldn't handle that just now. Your planner will follow up with you."
 
 
@@ -102,7 +105,7 @@ def update(state: AgentState) -> dict:
     results = fact_service.process_message(
         state["wedding_id"], state["wedding_name"], state["text"], source)
     flagged = []
-    if any(r["status"] in ("new", "changed") for r in results):
+    if any(r["status"] in ("new", "changed") and r["attribute"] not in RULE_CHECKED for r in results):
         flagged = memory_check.review(state["wedding_id"], state["text"], source)
     if not results:
         return {"reply": "Thanks, I've passed that on to your planner."}
